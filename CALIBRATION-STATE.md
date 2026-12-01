@@ -60,7 +60,8 @@ mizer master (3.4.0.9003, installed in `ignore/rlib-mizer-3.4` on
 fail), and so are the calibration's diet targets.
 
 The fix is a `getEncounterByPrey()` method for mizerReef, on its own
-branch off `main`. Don't calibrate until it's merged.
+branch off `main`. The full checklist is in issue #12, section "mizer master
+compatibility". Don't calibrate until it's merged.
 
 ## Next
 
