@@ -1725,10 +1725,18 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 #' (Hughes 1994; Mumby et al. 2007), and retreat where grazers are protected
 #' or recover (Mumby et al. 2006; Steneck et al. 2019).
 #'
-#' Detritus has no comparable measurement. Its capacity is set separately,
-#' with `detritus_cap`. `detritus_cap = Inf` gives detritus no capacity, which
-#' keeps its dynamics linear. `caribbean_3_model` gives a capacity to algae
-#' only.
+#' @section Detritus:
+#' By default detritus gets no capacity (`detritus_cap = Inf`), so its
+#' dynamics stay linear: inputs minus consumption, as in Rogers et al. (2018)
+#' and mizerShelf. We found no measurement that could set a detritus capacity.
+#' Reef detritus turns over within hours (residence times of 2.8 to 4.9 hours at
+#' Palmyra Atoll; Max et al. 2013), and we found no measured maximum for how
+#' much can accumulate.
+#'
+#' The linear pool still limits itself. It settles where consumption balances
+#' the inputs, and more detritus means more food for detritivores. It only
+#' builds up without bound if the detritivores disappear. To give detritus a
+#' capacity anyway, set `detritus_cap` to a multiple of its current biomass.
 #'
 #' @param params A [MizerParams] object, at steady state.
 #' @param cap Numeric. The algae carrying capacity as a multiple of the
@@ -1736,8 +1744,8 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 #'   times the standing algae once grazing has adjusted (see "Choosing the
 #'   algae capacity").
 #' @param detritus_cap Numeric. The detritus carrying capacity as a multiple
-#'   of the current detritus biomass. Defaults to 1.5. `Inf` gives detritus no
-#'   capacity.
+#'   of the current detritus biomass. Defaults to `Inf`, which gives detritus
+#'   no capacity (see "Detritus").
 #' @param ... Unused
 #'
 #' @return The params object with the algae and detritus capacities set and
@@ -1760,12 +1768,21 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 #' *Journal of Experimental Marine Biology and Ecology* 119:167--178.
 #' \doi{10.1016/0022-0981(88)90231-6}
 #'
+#' Max LM, Hamilton SL, Gaines SD, Warner RR (2013). Benthic processes and
+#' overlying fish assemblages drive the composition of benthic detritus on a
+#' central Pacific coral reef. *Marine Ecology Progress Series* 482:181--195.
+#' \doi{10.3354/meps10259}
+#'
 #' Mumby PJ, Dahlgren CP, Harborne AR, et al. (2006). Fishing, trophic
 #' cascades, and the process of grazing on coral reefs. *Science*
 #' 311:98--101. \doi{10.1126/science.1121129}
 #'
 #' Mumby PJ, Hastings A, Edwards HJ (2007). Thresholds and the resilience of
 #' Caribbean coral reefs. *Nature* 450:98--101. \doi{10.1038/nature06252}
+#'
+#' Rogers A, Blanchard JL, Newman SP, Dryden CS, Mumby PJ (2018). High refuge
+#' availability on coral reefs increases the vulnerability of reef-associated
+#' predators to overexploitation. *Ecology* 99:450--463. \doi{10.1002/ecy.2103}
 #'
 #' Steneck RS, Arnold SN, Boenish R, et al. (2019). Managing recovery
 #' resilience in coral reefs against climate-induced bleaching and
@@ -1775,7 +1792,7 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 #' @seealso [algae_dynamics_cc()],[detritus_dynamics_cc()],
 #'          [tuneUR_cc()]
 #' @export
-setURcapacity <- function(params, cap = 4, detritus_cap = 1.5, ...) {
+setURcapacity <- function(params, cap = 4, detritus_cap = Inf, ...) {
     assert_that(is.number(cap), cap > 0,
                 is.number(detritus_cap), detritus_cap > 0)
     # Change capacity boolean to true

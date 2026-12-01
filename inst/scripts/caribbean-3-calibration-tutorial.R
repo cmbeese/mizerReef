@@ -412,10 +412,10 @@ check_targets(params)
 # of their earlier biomass, so the capacity ends up about 5 times the
 # standing algae. That matches the 5-fold rise in algal biomass on Caribbean
 # reefs after herbivores were lost (see ?setURcapacity). Detritus is not a
-# growing population, so it gets no capacity (detritus_cap = Inf).
+# growing population, so by default it gets no capacity and stays linear.
 # Herbivores now get less food, so solve again; this time the solver starts
 # close to the targets.
-params <- setURcapacity(params, detritus_cap = Inf)
+params <- setURcapacity(params)
 params <- params |> reefSteady() |> reefSteady() |> reefSteady()
 check_targets(params)
 params <- solve_targets(params, targets, bounds = bounds)

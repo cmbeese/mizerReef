@@ -48,7 +48,7 @@ test_that("increasing grazer abundance decreases tuned algae biomass, for fixed 
 
 test_that("the same grazing-response pattern holds for tuneUR_cc (carrying-capacity variant)", {
     data(caribbean_3_model)
-    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5)
+    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5, detritus_cap = 1.5)
     baseline <- suppressWarnings(tuneUR_cc(cc_params))
     baseline_growth <- baseline@other_params$algae$growth
     baseline_biomass <- algae_biomass(baseline)

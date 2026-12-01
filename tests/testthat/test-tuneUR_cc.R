@@ -3,7 +3,7 @@ test_that("tuneUR_cc leaves algae_growth untouched and sets algae biomass to (K*
     # Instead it solves the fixed dB_A/dt = P*(1-B/K) - c*B = 0 for the
     # biomass, using algae_consumption() to match algae_dynamics_cc().
     data(caribbean_3_model)
-    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5)
+    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5, detritus_cap = 1.5)
 
     old_growth <- cc_params@other_params$algae$growth
     ka <- cc_params@other_params$algae$capacity
@@ -24,7 +24,7 @@ test_that("tuneUR_cc sets detritus external flux to dout / (1 - bd/kd) - din, us
     # from the same post-algae-tuning intermediate state that tuneUR_cc()
     # itself uses, not from the original input params.
     data(caribbean_3_model)
-    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5)
+    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5, detritus_cap = 1.5)
 
     # Replicate tuneUR_cc()'s algae step to get the same intermediate state.
     ka <- cc_params@other_params$algae$capacity
@@ -55,7 +55,7 @@ test_that("tuneUR_cc reaches a genuine steady state: dB/dt = 0 for both resource
     # That gave dB/dt far from zero; the fix (dividing, not multiplying, by
     # aout/dout directly) reaches exact steady state.
     data(caribbean_3_model)
-    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5)
+    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5, detritus_cap = 1.5)
     result <- suppressWarnings(tuneUR_cc(cc_params))
 
     ba <- algae_biomass(result)
@@ -73,7 +73,7 @@ test_that("tuneUR_cc reaches a genuine steady state: dB/dt = 0 for both resource
 
 test_that("tuneUR_cc warns when the resulting external detritus flux is negative", {
     data(caribbean_3_model)
-    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5)
+    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5, detritus_cap = 1.5)
     # caribbean_3_model is now well-balanced at steady state (its detritus
     # scale/lifetime having just been tuned to a literature target), so it
     # no longer incidentally triggers the negative-flux case on its own.

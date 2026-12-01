@@ -88,11 +88,8 @@ Also must fix: senescence deaths counted in detritus when senescence is off
    - small predators (about 10/m²);
    - contested holes;
    - complex/flat.
-3. Decide two detritus defaults (both in #12):
-   - **`ext_decomp`:** the default of 0.2 was a documentation slip. The thesis
-     code used 0.8, as Rogers does. The recommendation is to put 0.8 back.
-   - **Detritus capacity vs. a decay term:** the recommendation is no
-     capacity, and perhaps a decay rate like mizerShelf's carrion `decompose`.
+3. Put the `ext_decomp` default back to 0.8 (#12). The current 0.2 was a
+   documentation slip; the thesis code used 0.8, as Rogers does.
 
 ## Decisions in force (calibration-specific; general ones are in CLAUDE.md)
 
@@ -108,7 +105,7 @@ Also must fix: senescence deaths counted in detritus when senescence is off
 - The plankton ceiling has been 10^-1.5 g (Rogers) since 2026-10-10. It is
   under review: the thesis used 1 g.
 - Algae capacity is 5× standing algae (`cap = 4`). Detritus gets no capacity
-  (`detritus_cap = Inf`).
+  (`detritus_cap = Inf`, now the default).
 
 ## How to run
 

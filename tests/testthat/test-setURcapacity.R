@@ -10,20 +10,19 @@ test_that("setURcapacity sets capacities to multiples of the current biomasses",
     expect_equal(result@other_params$detritus$capacity, 3 * bd)
 })
 
-test_that("setURcapacity defaults to cap = 4 for algae and 1.5 for detritus", {
+test_that("setURcapacity defaults to cap = 4 for algae and no detritus capacity", {
     data(caribbean_3_model)
     params <- caribbean_3_model
     ba <- algae_biomass(params)
-    bd <- detritus_biomass(params)
 
     result <- setURcapacity(params)
     expect_equal(result@other_params$algae$capacity, 4 * ba)
-    expect_equal(result@other_params$detritus$capacity, 1.5 * bd)
+    expect_identical(result@other_params$detritus$capacity, Inf)
 })
 
-test_that("detritus_cap = Inf leaves detritus without a capacity", {
+test_that("by default detritus has no capacity and keeps its linear dynamics", {
     params <- linear_caribbean_3()
-    result <- setURcapacity(params, detritus_cap = Inf)
+    result <- setURcapacity(params)
     expect_identical(result@other_params$detritus$capacity, Inf)
     # With no capacity, the detritus dynamics are the linear ones
     n_other <- initialNOther(result)

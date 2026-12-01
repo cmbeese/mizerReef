@@ -103,7 +103,7 @@ test_that("detritus_dynamics_cc's no-consumption branch leaves biomass unchanged
     # zero out the rest.
     data(caribbean_3_model)
     params <- caribbean_3_model
-    params <- setURcapacity(params)
+    params <- setURcapacity(params, detritus_cap = 1.5)
     params@other_params$detritus$rho[] <- 0
     params@other_params$detritus$external <- 0
     params@other_params$detritus$sen_decomp <- 0

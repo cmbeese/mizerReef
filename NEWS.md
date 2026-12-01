@@ -36,11 +36,13 @@
   Carpenter 1990; Burkepile & Hay 2009). The help page has a new section,
   "Choosing the algae capacity", which explains this and corrects the old
   description ("two times the current steady state biomass").
-- **`setURcapacity()` sets the detritus capacity separately**, with the new
-  `detritus_cap` argument. It defaults to 1.5, as before; `Inf` gives detritus
-  no capacity. `cap` no longer scales detritus, so a call such as
-  `setURcapacity(params, cap = 2)` now gives detritus 1.5 times its biomass,
-  not 2 times.
+- **`setURcapacity()` no longer gives detritus a capacity by default.** The
+  new `detritus_cap` argument sets it separately, and defaults to `Inf` (no
+  capacity), so detritus keeps its linear dynamics, as in Rogers et al. (2018)
+  and mizerShelf. We found no measurement that could set a detritus capacity.
+  The linear pool still settles where consumption balances inputs. Before,
+  `cap` gave detritus the same multiple of its biomass as algae (1.5 by
+  default); for that, pass `detritus_cap` explicitly.
 - **`caribbean_3_model` recalibrated** to follow the structure of Rogers et
   al. (2018): herbivores eat only algae, invertebrates only detritus, and only
   predators eat plankton (up to 10^-1.5 g, the smallest fish size). Fish

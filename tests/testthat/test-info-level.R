@@ -58,7 +58,7 @@ test_that("tuneUR and tuneUR_cc report the negative external detritus flux throu
                  "flux of external detritus is negative", all = FALSE)
     expect_length(warnings_from(tuneUR(params, info_level = 0)), 0)
 
-    cc_params <- suppressWarnings(setURcapacity(params, cap = 1.5))
+    cc_params <- suppressWarnings(setURcapacity(params, cap = 1.5, detritus_cap = 1.5))
     expect_length(warnings_from(tuneUR_cc(cc_params, info_level = 0)), 0)
 })
 

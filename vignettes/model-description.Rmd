@@ -502,8 +502,10 @@ standing algae by default. This captures the shift from coral to algae when
 herbivory declines, documented on Caribbean reefs [@Hughes_1994; @Mumby_2007].
 It also captures the retreat of algae where grazers are protected
 [@Mumby_2006; @Steneck_2019], including on Bonaire after the 2010 bleaching.
-Detritus has no comparable measurement, so `setURcapacity()` sets its capacity
-separately, and `detritus_cap = Inf` leaves detritus linear.
+We found no measurement that could set a detritus capacity, so by default
+`setURcapacity()` leaves detritus linear (`detritus_cap = Inf`), as in
+@Rogers_2018. The linear pool still settles where consumption balances its
+inputs.
 
 # Summary of differences from mizer
 

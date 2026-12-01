@@ -77,9 +77,13 @@ recalibrations.
   the competitive refuge density are absolute reef properties. A negative
   external detritus flux (export) is fine.
 - **Algae carrying capacity** defaults to about 5× the standing algae
-  (`setURcapacity()`, `cap = 4`), from Caribbean herbivore-loss data. Detritus
-  gets no capacity in caribbean_3 (`detritus_cap = Inf`). Rogers' detritus pool
-  is linear too. Algae should take over when herbivores disappear.
+  (`setURcapacity()`, `cap = 4`), from Caribbean herbivore-loss data. Algae
+  should take over when herbivores disappear.
+- **Detritus has no capacity by default** (`detritus_cap = Inf`; user,
+  2026-12-02). No source supports one: see
+  `ignore/reports/detritus-capacity-search.md`. The linear pool matches Rogers
+  and mizerShelf. A decay term (like mizerShelf's carrion `decompose`) only if a
+  source turns up.
 - **Mass-balanced feeding:** prey vulnerability sits inside the feeding
   integral, so hidden prey don't feed predators. Rogers' code doesn't reduce
   predator intake when prey hide. We don't reproduce that, and how to discuss

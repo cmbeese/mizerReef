@@ -94,7 +94,7 @@ test_that("reefSteady does not retune algae/detritus when new_refuge = TRUE", {
 
 test_that("reefSteady dispatches to tuneUR_cc when use_UR_cc is TRUE", {
     data(caribbean_3_model)
-    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5)
+    cc_params <- setURcapacity(caribbean_3_model, cap = 1.5, detritus_cap = 1.5)
     result <- suppressWarnings(reefSteady(cc_params, progress_bar = FALSE))
 
     ba <- algae_biomass(result)
