@@ -33,7 +33,7 @@ The time evolution of the detritus biomass \eqn{B} is described by
                          \frac{B_D}{K_D} \right) - c_D \, B_D }{
                 dB_D/dt = P_D * (1 - B_D/ K_D) - c_D * B_D}
 
-where \eqn{K_D} is the system's carrying capacity for detritus in grams/ year,
+where \eqn{K_D} is the system's carrying capacity for detritus (a biomass, in grams per m^2),
 \eqn{c_D} is the mass-specific rate of consumption calculated with
 \code{detritus_consumption()} and \eqn{P_D} is the rate at which detritus
 is produced calculated with \code{getDetritusProduction()}.

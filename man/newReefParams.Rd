@@ -208,12 +208,16 @@ consumption -- see
 unstructured resource" section.}
 
 \item{algae_capacity}{Numeric. Carrying capacity for algae biomass in
-grams per year. Default is 1. \code{Inf} means no
+grams per m^2. Default is 1. \code{Inf} means no
 carrying capacity for algae even when \code{use_UR_cc}
-is TRUE, so that only detritus has one.}
+is TRUE, so that only detritus has one.
+\code{\link[=setURcapacity]{setURcapacity()}} sets it from the current algae
+biomass instead: by default to about 5 times the
+standing algae, from Caribbean measurements (see its
+section "Choosing the algae capacity").}
 
 \item{detritus_capacity}{Numeric. Carrying capacity for detritus biomass in grams
-per year. Default is 1. \code{Inf} means no carrying
+per m^2. Default is 1. \code{Inf} means no carrying
 capacity for detritus even when \code{use_UR_cc} is
 TRUE, so that only algae has one.}
 

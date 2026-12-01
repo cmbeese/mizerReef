@@ -59,9 +59,13 @@
 #'                             an approximate 20% dry-matter content for
 #'                             turf algae.
 #' @param algae_capacity Numeric. Carrying capacity for algae biomass in
-#'                       grams per year. Default is 1. `Inf` means no
+#'                       grams per m^2. Default is 1. `Inf` means no
 #'                       carrying capacity for algae even when `use_UR_cc`
 #'                       is TRUE, so that only detritus has one.
+#'                       [setURcapacity()] sets it from the current algae
+#'                       biomass instead: by default to about 5 times the
+#'                       standing algae, from Caribbean measurements (see its
+#'                       section "Choosing the algae capacity").
 #' @param UR_interaction Optional. A named list or array with one or more
 #'                       resource interaction vectors (e.g. interaction_algae,
 #'                       interaction_detritus, interaction_sponge), each of
@@ -209,7 +213,7 @@ setAlgaeParams <- function(params,
 #'
 #' @param params A `MizerParams` object.
 #' @param detritus_capacity Numeric. Carrying capacity for detritus biomass in grams
-#'                          per year. Default is 1. `Inf` means no carrying
+#'                          per m^2. Default is 1. `Inf` means no carrying
 #'                          capacity for detritus even when `use_UR_cc` is
 #'                          TRUE, so that only algae has one.
 #' @param sen_decomp Numeric. Proportion of decomposing mass from senescence mortality
@@ -1691,25 +1695,75 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 
 #' Switch to unstructured resource dynamics with carrying capacities
 #'
-#' This function calculates new carrying capacities for algae and detritus
-#' resources and switches the resource dynamics from the standard linear
-#' dynamics to fluxes with a carrying capacity. The carrying capacity is set
-#' at two times the current steady state biomass of the resource.
+#' Gives algae and detritus a carrying capacity, and switches their dynamics
+#' from linear production to production that slows as the resource
+#' approaches its capacity:
+#' \deqn{\frac{dB}{dt} = P\left(1 - \frac{B}{K}\right) - c\, B,}{dB/dt = P (1 - B/K) - c B,}
+#' where \eqn{B} is the resource biomass, \eqn{P} its production, \eqn{K} its
+#' carrying capacity and \eqn{c} the rate at which consumers eat each gram
+#' (see [algae_dynamics_cc()] and [detritus_dynamics_cc()]). Each capacity is
+#' set to a multiple of the resource's current biomass, so call this on a
+#' model at steady state.
 #'
-#' See [algae_dynamics_cc()] and [detritus_dynamics_cc()] for additional detail.
+#' @section Choosing the algae capacity:
+#' Grazed algae settle at \eqn{B^* = K P / (P + K c)}{B* = K P / (P + K c)}.
+#' Without grazing they grow to \eqn{K}. So \eqn{K / B^*}{K / B*} is the
+#' factor by which algal biomass rises when herbivores are lost.
 #'
-#' @param params a [MizerParams] object
-#' @param cap   Numeric. Value to scale the steady state biomass by. Defaults to
-#'              1.5, setting the carrying capacity 50% higher than the current
-#'              standing biomass.
+#' Setting \eqn{K} to `cap` times the current algae biomass, with grazing
+#' unchanged, lowers the standing algae to `cap / (1 + cap)` of their current
+#' value. The capacity then ends up `1 + cap` times the standing algae. The
+#' default, `cap = 4`, makes it about 5. Herbivores themselves respond to the
+#' change in their food, so check the factor after the model has settled again.
+#'
+#' A factor of 5 follows Caribbean measurements. After the mass mortality of
+#' the grazing sea urchin *Diadema antillarum* in 1983, algal biomass:
+#' - rose to 5 times its earlier level at St John (Levitan 1988);
+#' - rose by up to 439% (about 5.4 times) in the most heavily grazed reef
+#'   zones at St Croix (Carpenter 1990).
+#'
+#' Herbivorous fishes kept grazing at both sites. Excluding herbivorous
+#' fishes for 10 months raised algal biomass 4 times in the Florida Keys
+#' (Burkepile & Hay 2009). These values are lower bounds for the loss of all
+#' herbivores, so the default is conservative.
+#'
+#' Detritus has no comparable measurement. Its capacity is set separately,
+#' with `detritus_cap`. `detritus_cap = Inf` gives detritus no capacity, which
+#' keeps its dynamics linear. `caribbean_3_model` gives a capacity to algae
+#' only.
+#'
+#' @param params A [MizerParams] object, at steady state.
+#' @param cap Numeric. The algae carrying capacity as a multiple of the
+#'   current algae biomass. Defaults to 4, which gives a capacity about 5
+#'   times the standing algae once grazing has adjusted (see "Choosing the
+#'   algae capacity").
+#' @param detritus_cap Numeric. The detritus carrying capacity as a multiple
+#'   of the current detritus biomass. Defaults to 1.5. `Inf` gives detritus no
+#'   capacity.
 #' @param ... Unused
 #'
-#' @return A mizer object with updated degradation parameters profiles
+#' @return The params object with the algae and detritus capacities set and
+#'   their carrying-capacity dynamics switched on.
+#' @references
+#' Burkepile DE, Hay ME (2009). Nutrient versus herbivore control of
+#' macroalgal community development and coral growth on a Caribbean reef.
+#' *Marine Ecology Progress Series* 389:71--84. \doi{10.3354/meps08142}
+#'
+#' Carpenter RC (1990). Mass mortality of *Diadema antillarum*: I. Long-term
+#' effects on sea urchin population dynamics and coral reef algal
+#' communities. *Marine Biology* 104:67--77. \doi{10.1007/BF01313159}
+#'
+#' Levitan DR (1988). Algal-urchin biomass responses following mass mortality
+#' of *Diadema antillarum* Philippi at Saint John, U.S. Virgin Islands.
+#' *Journal of Experimental Marine Biology and Ecology* 119:167--178.
+#' \doi{10.1016/0022-0981(88)90231-6}
 #' @concept Uresources
 #' @seealso [algae_dynamics_cc()],[detritus_dynamics_cc()],
 #'          [tuneUR_cc()]
 #' @export
-setURcapacity <- function(params, cap = 1.5, ...) {
+setURcapacity <- function(params, cap = 4, detritus_cap = 1.5, ...) {
+    assert_that(is.number(cap), cap > 0,
+                is.number(detritus_cap), detritus_cap > 0)
     # Change capacity boolean to true
     params@other_params$use_UR_cc <- TRUE
 
@@ -1719,9 +1773,10 @@ setURcapacity <- function(params, cap = 1.5, ...) {
     ba <- algae_biomass(params)
     new_a_carry <- cap * ba
     params@other_params$algae$capacity <- new_a_carry
-    # Detritus
+    # Detritus. An infinite capacity is no capacity: detritus_dynamics_cc()
+    # and tuneUR_cc() then use the linear dynamics.
     bd <- detritus_biomass(params)
-    new_d_carry <- cap * bd
+    new_d_carry <- if (is.infinite(detritus_cap)) Inf else detritus_cap * bd
     params@other_params$detritus$capacity <- new_d_carry
 
     # Switch to carrying capacity dynamics

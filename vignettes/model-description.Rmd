@@ -491,6 +491,20 @@ B(t + dt) = B(t)\, e^{-\frac{dt}{K}(P + K c)}
 $$
 and reduces to the linear case as $K \to \infty$.
 
+Grazed algae settle at $B^* = KP/(P + Kc)$, and without grazing they grow to
+$K$. So $K/B^*$ is the factor by which algal biomass rises when herbivores are
+lost. On Caribbean reefs, algal biomass rose about 5-fold after the mass
+mortality of the grazing urchin *Diadema antillarum*, even though herbivorous
+fishes kept grazing [@Levitan_1988; @Carpenter_1990; @Lessios_1988]. Excluding
+herbivorous fishes for 10 months raised it 4-fold [@Burkepile_2009].
+`setURcapacity()` therefore sets the algae capacity to about 5 times the
+standing algae by default. This captures the shift from coral to algae when
+herbivory declines, documented on Caribbean reefs [@Hughes_1994; @Mumby_2007].
+It also captures the retreat of algae where grazers are protected
+[@Mumby_2006; @Steneck_2019], including on Bonaire after the 2010 bleaching.
+Detritus has no comparable measurement, so `setURcapacity()` sets its capacity
+separately, and `detritus_cap = Inf` leaves detritus linear.
+
 # Summary of differences from mizer
 
 | Process | mizer | mizerReef |

@@ -21,7 +21,7 @@ setDetritusParams(
 \item{params}{A \code{MizerParams} object.}
 
 \item{detritus_capacity}{Numeric. Carrying capacity for detritus biomass in grams
-per year. Default is 1. \code{Inf} means no carrying
+per m^2. Default is 1. \code{Inf} means no carrying
 capacity for detritus even when \code{use_UR_cc} is
 TRUE, so that only algae has one.}
 

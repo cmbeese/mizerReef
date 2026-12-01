@@ -41,7 +41,7 @@ algae_biomass <- function(params) {
 #'                          \frac{B_A}{K_A} \right) - c_A \, B_A }{
 #'                 dB_A/dt = P_A * (1 - B_A/ K_A) - c_A * B_A}
 #'
-#' where \eqn{K_A} is the system's carrying capacity for algae in grams/ year,
+#' where \eqn{K_A} is the system's carrying capacity for algae (a biomass, in grams per m^2),
 #' \eqn{c_A} is the mass-specific rate of consumption calculated with
 #' `algae_consumption()` and \eqn{P_A} is the rate at which algae
 #' grows, calculated with `getAlgaeProduction()`.

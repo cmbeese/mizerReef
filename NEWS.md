@@ -29,6 +29,18 @@
 
 ## Breaking changes
 
+- **`setURcapacity()` now gives algae a capacity of 4 times their current
+  biomass by default (it was 1.5).** Once grazing adjusts, the capacity ends
+  up about 5 times the standing algae. That is the rise in algal biomass
+  measured on Caribbean reefs after herbivores were lost (Levitan 1988;
+  Carpenter 1990; Burkepile & Hay 2009). The help page has a new section,
+  "Choosing the algae capacity", which explains this and corrects the old
+  description ("two times the current steady state biomass").
+- **`setURcapacity()` sets the detritus capacity separately**, with the new
+  `detritus_cap` argument. It defaults to 1.5, as before; `Inf` gives detritus
+  no capacity. `cap` no longer scales detritus, so a call such as
+  `setURcapacity(params, cap = 2)` now gives detritus 1.5 times its biomass,
+  not 2 times.
 - **`caribbean_3_model` recalibrated** to follow the structure of Rogers et
   al. (2018): herbivores eat only algae, invertebrates only detritus, and only
   predators eat plankton (up to 10^-1.5 g, the smallest fish size). Fish

@@ -4,28 +4,81 @@
 \alias{setURcapacity}
 \title{Switch to unstructured resource dynamics with carrying capacities}
 \usage{
-setURcapacity(params, cap = 1.5, ...)
+setURcapacity(params, cap = 4, detritus_cap = 1.5, ...)
 }
 \arguments{
-\item{params}{a \link[mizer:MizerParams]{MizerParams} object}
+\item{params}{A \link[mizer:MizerParams]{MizerParams} object, at steady state.}
 
-\item{cap}{Numeric. Value to scale the steady state biomass by. Defaults to
-1.5, setting the carrying capacity 50\% higher than the current
-standing biomass.}
+\item{cap}{Numeric. The algae carrying capacity as a multiple of the
+current algae biomass. Defaults to 4, which gives a capacity about 5
+times the standing algae once grazing has adjusted (see "Choosing the
+algae capacity").}
+
+\item{detritus_cap}{Numeric. The detritus carrying capacity as a multiple
+of the current detritus biomass. Defaults to 1.5. \code{Inf} gives detritus no
+capacity.}
 
 \item{...}{Unused}
 }
 \value{
-A mizer object with updated degradation parameters profiles
+The params object with the algae and detritus capacities set and
+their carrying-capacity dynamics switched on.
 }
 \description{
-This function calculates new carrying capacities for algae and detritus
-resources and switches the resource dynamics from the standard linear
-dynamics to fluxes with a carrying capacity. The carrying capacity is set
-at two times the current steady state biomass of the resource.
+Gives algae and detritus a carrying capacity, and switches their dynamics
+from linear production to production that slows as the resource
+approaches its capacity:
+\deqn{\frac{dB}{dt} = P\left(1 - \frac{B}{K}\right) - c\, B,}{dB/dt = P (1 - B/K) - c B,}
+where \eqn{B} is the resource biomass, \eqn{P} its production, \eqn{K} its
+carrying capacity and \eqn{c} the rate at which consumers eat each gram
+(see \code{\link[=algae_dynamics_cc]{algae_dynamics_cc()}} and \code{\link[=detritus_dynamics_cc]{detritus_dynamics_cc()}}). Each capacity is
+set to a multiple of the resource's current biomass, so call this on a
+model at steady state.
 }
-\details{
-See \code{\link[=algae_dynamics_cc]{algae_dynamics_cc()}} and \code{\link[=detritus_dynamics_cc]{detritus_dynamics_cc()}} for additional detail.
+\section{Choosing the algae capacity}{
+
+Grazed algae settle at \eqn{B^* = K P / (P + K c)}{B* = K P / (P + K c)}.
+Without grazing they grow to \eqn{K}. So \eqn{K / B^*}{K / B*} is the
+factor by which algal biomass rises when herbivores are lost.
+
+Setting \eqn{K} to \code{cap} times the current algae biomass, with grazing
+unchanged, lowers the standing algae to \code{cap / (1 + cap)} of their current
+value. The capacity then ends up \code{1 + cap} times the standing algae. The
+default, \code{cap = 4}, makes it about 5. Herbivores themselves respond to the
+change in their food, so check the factor after the model has settled again.
+
+A factor of 5 follows Caribbean measurements. After the mass mortality of
+the grazing sea urchin \emph{Diadema antillarum} in 1983, algal biomass:
+\itemize{
+\item rose to 5 times its earlier level at St John (Levitan 1988);
+\item rose by up to 439\% (about 5.4 times) in the most heavily grazed reef
+zones at St Croix (Carpenter 1990).
+}
+
+Herbivorous fishes kept grazing at both sites. Excluding herbivorous
+fishes for 10 months raised algal biomass 4 times in the Florida Keys
+(Burkepile & Hay 2009). These values are lower bounds for the loss of all
+herbivores, so the default is conservative.
+
+Detritus has no comparable measurement. Its capacity is set separately,
+with \code{detritus_cap}. \code{detritus_cap = Inf} gives detritus no capacity, which
+keeps its dynamics linear. \code{caribbean_3_model} gives a capacity to algae
+only.
+}
+
+\references{
+Burkepile DE, Hay ME (2009). Nutrient versus herbivore control of
+macroalgal community development and coral growth on a Caribbean reef.
+\emph{Marine Ecology Progress Series} 389:71--84. \doi{10.3354/meps08142}
+
+Carpenter RC (1990). Mass mortality of \emph{Diadema antillarum}: I. Long-term
+effects on sea urchin population dynamics and coral reef algal
+communities. \emph{Marine Biology} 104:67--77. \doi{10.1007/BF01313159}
+
+Levitan DR (1988). Algal-urchin biomass responses following mass mortality
+of \emph{Diadema antillarum} Philippi at Saint John, U.S. Virgin Islands.
+\emph{Journal of Experimental Marine Biology and Ecology} 119:167--178.
+\doi{10.1016/0022-0981(88)90231-6}
 }
 \seealso{
 \code{\link[=algae_dynamics_cc]{algae_dynamics_cc()}},\code{\link[=detritus_dynamics_cc]{detritus_dynamics_cc()}},

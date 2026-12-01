@@ -407,14 +407,15 @@ signif(attr(params, "solver_history"), 3)
 check_targets(params)
 
 # Step 9: give algae a carrying capacity -------------------------------------
-# setURcapacity() sets the capacity to 1.5 times the current biomass, for
-# algae and detritus. Detritus is not a growing population, so it gets no
-# capacity (Inf). Once herbivores graze it, algae settles at about 60% of
-# its earlier biomass (so the capacity ends up about 2.5 times the algae
-# biomass) and herbivores get less food. Solve again; this time the solver
-# starts close to the targets.
-params <- setURcapacity(params, cap = 1.5)
-params@other_params$detritus$capacity <- Inf
+# setURcapacity() sets the algae capacity to 4 times the current algae
+# biomass (its default). Once herbivores graze it, algae settle at about 80%
+# of their earlier biomass, so the capacity ends up about 5 times the
+# standing algae. That matches the 5-fold rise in algal biomass on Caribbean
+# reefs after herbivores were lost (see ?setURcapacity). Detritus is not a
+# growing population, so it gets no capacity (detritus_cap = Inf).
+# Herbivores now get less food, so solve again; this time the solver starts
+# close to the targets.
+params <- setURcapacity(params, detritus_cap = Inf)
 params <- params |> reefSteady() |> reefSteady() |> reefSteady()
 check_targets(params)
 params <- solve_targets(params, targets, bounds = bounds)
