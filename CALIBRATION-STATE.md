@@ -75,6 +75,8 @@ compatibility". Don't calibrate until it's merged.
 
 ## Decisions in force
 
+- Calibrate and publish on mizer's defaults edition 1 (2026-12-02). Edition 3
+  waits until Gustav finishes it (sizespectrum/mizer#684).
 - No fishing: the reef is a marine reserve.
 - Constant recruitment is fine.
 - No branching coral.
