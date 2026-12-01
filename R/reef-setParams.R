@@ -1716,16 +1716,14 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 #' default, `cap = 4`, makes it about 5. Herbivores themselves respond to the
 #' change in their food, so check the factor after the model has settled again.
 #'
-#' A factor of 5 follows Caribbean measurements. After the mass mortality of
-#' the grazing sea urchin *Diadema antillarum* in 1983, algal biomass:
-#' - rose to 5 times its earlier level at St John (Levitan 1988);
-#' - rose by up to 439% (about 5.4 times) at St Croix, most in the reef zones
-#'   where the urchins had been densest (Carpenter 1990).
-#'
-#' Herbivorous fishes kept grazing at both sites. Excluding herbivorous
-#' fishes for 10 months raised algal biomass 4 times in the Florida Keys
-#' (Burkepile & Hay 2009). These values are lower bounds for the loss of all
-#' herbivores, so the default is conservative.
+#' A factor of about 5 summarises the Caribbean evidence. Where herbivores
+#' were lost, algal biomass rose 4 to 5 times, both after the 1983 mass
+#' mortality of the grazing urchin *Diadema antillarum* (Levitan 1988;
+#' Carpenter 1990) and when herbivorous fishes were excluded (Burkepile & Hay
+#' 2009). Some grazers remained in each case, so the default is conservative.
+#' More broadly, algae take over Caribbean reefs where herbivory declines
+#' (Hughes 1994; Mumby et al. 2007), and retreat where grazers are protected
+#' or recover (Mumby et al. 2006; Steneck et al. 2019).
 #'
 #' Detritus has no comparable measurement. Its capacity is set separately,
 #' with `detritus_cap`. `detritus_cap = Inf` gives detritus no capacity, which
@@ -1753,10 +1751,26 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 #' effects on sea urchin population dynamics and coral reef algal
 #' communities. *Marine Biology* 104:67--77. \doi{10.1007/BF01313159}
 #'
+#' Hughes TP (1994). Catastrophes, phase shifts, and large-scale degradation
+#' of a Caribbean coral reef. *Science* 265:1547--1551.
+#' \doi{10.1126/science.265.5178.1547}
+#'
 #' Levitan DR (1988). Algal-urchin biomass responses following mass mortality
 #' of *Diadema antillarum* Philippi at Saint John, U.S. Virgin Islands.
 #' *Journal of Experimental Marine Biology and Ecology* 119:167--178.
 #' \doi{10.1016/0022-0981(88)90231-6}
+#'
+#' Mumby PJ, Dahlgren CP, Harborne AR, et al. (2006). Fishing, trophic
+#' cascades, and the process of grazing on coral reefs. *Science*
+#' 311:98--101. \doi{10.1126/science.1121129}
+#'
+#' Mumby PJ, Hastings A, Edwards HJ (2007). Thresholds and the resilience of
+#' Caribbean coral reefs. *Nature* 450:98--101. \doi{10.1038/nature06252}
+#'
+#' Steneck RS, Arnold SN, Boenish R, et al. (2019). Managing recovery
+#' resilience in coral reefs against climate-induced bleaching and
+#' hurricanes: a 15 year case study from Bonaire, Dutch Caribbean.
+#' *Frontiers in Marine Science* 6:265. \doi{10.3389/fmars.2019.00265}
 #' @concept Uresources
 #' @seealso [algae_dynamics_cc()],[detritus_dynamics_cc()],
 #'          [tuneUR_cc()]
