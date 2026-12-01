@@ -88,8 +88,11 @@ Also must fix: senescence deaths counted in detritus when senescence is off
    - small predators (about 10/m²);
    - contested holes;
    - complex/flat.
-3. Decide `ext_decomp` (default 0.2; Rogers 0.8) and the default detritus
-   capacity (#12).
+3. Decide two detritus defaults (both in #12):
+   - **`ext_decomp`:** the default of 0.2 was a documentation slip. The thesis
+     code used 0.8, as Rogers does. The recommendation is to put 0.8 back.
+   - **Detritus capacity vs. a decay term:** the recommendation is no
+     capacity, and perhaps a decay rate like mizerShelf's carrion `decompose`.
 
 ## Decisions in force (calibration-specific; general ones are in CLAUDE.md)
 

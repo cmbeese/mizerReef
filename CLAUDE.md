@@ -43,7 +43,8 @@ recalibrations.
   until Gustav Delius (mizer's maintainer) finishes it: see
   sizespectrum/mizer#684.
 - Watch mizer's extension contract, sizespectrum/mizer#670. It is planned for
-  one coordinated mizer release, and mizerReef will need a migration PR.
+  one coordinated mizer release, and mizerReef will probably need a migration
+  PR. sizespectrum/mizer#684 asks Gustav about this.
 - Verify R changes by running them: `devtools::load_all()` or install, then the
   tests. Static review alone has missed real bugs.
 

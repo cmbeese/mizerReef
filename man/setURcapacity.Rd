@@ -51,8 +51,8 @@ A factor of 5 follows Caribbean measurements. After the mass mortality of
 the grazing sea urchin \emph{Diadema antillarum} in 1983, algal biomass:
 \itemize{
 \item rose to 5 times its earlier level at St John (Levitan 1988);
-\item rose by up to 439\% (about 5.4 times) in the most heavily grazed reef
-zones at St Croix (Carpenter 1990).
+\item rose by up to 439\% (about 5.4 times) at St Croix, most in the reef zones
+where the urchins had been densest (Carpenter 1990).
 }
 
 Herbivorous fishes kept grazing at both sites. Excluding herbivorous

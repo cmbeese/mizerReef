@@ -1719,8 +1719,8 @@ setDegradation <- function(params, trajectory = NULL, deg_scale,
 #' A factor of 5 follows Caribbean measurements. After the mass mortality of
 #' the grazing sea urchin *Diadema antillarum* in 1983, algal biomass:
 #' - rose to 5 times its earlier level at St John (Levitan 1988);
-#' - rose by up to 439% (about 5.4 times) in the most heavily grazed reef
-#'   zones at St Croix (Carpenter 1990).
+#' - rose by up to 439% (about 5.4 times) at St Croix, most in the reef zones
+#'   where the urchins had been densest (Carpenter 1990).
 #'
 #' Herbivorous fishes kept grazing at both sites. Excluding herbivorous
 #' fishes for 10 months raised algal biomass 4 times in the Florida Keys
