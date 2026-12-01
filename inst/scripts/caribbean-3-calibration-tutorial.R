@@ -12,8 +12,9 @@
 # (Karpata reef, Bonaire) once they are 2.5 cm long.
 #
 # Targets at steady state:
-#   - biomass above 3.125 g of 107 (predators), 34 (herbivores) and
-#     40 (invertebrates) g/m^2, from the FORCE surveys in Bonaire
+#   - biomass above 3.125 g of 107 (predators) and 34 (herbivores) g/m^2,
+#     from the FORCE surveys in Bonaire. Invertebrates have no biomass
+#     target: we found no survey of their biomass
 #   - about 10 herbivore juveniles (0.03-1.6 g, or 1.1-4 cm) per m^2: Rogers
 #     et al. (2018) set recruitment to give about 10 small fish per m^2 in
 #     each fish group
@@ -33,7 +34,7 @@ library(mizerReef)
 library(here)
 
 # Step 0: targets and a function to check them -------------------------------
-targets <- c(B_herb = 34, B_pred = 107, B_inv = 40, J_herb = 10,
+targets <- c(B_herb = 34, B_pred = 107, J_herb = 10,
              diet_pred = 0.33, diet_herb = 0.17, age_mat_pred = 2,
              age_mat_herb = 2)
 
@@ -54,7 +55,6 @@ calibration_outputs <- function(params) {
   diet <- adult_predator_diet(params)
   c(B_herb = biomass[["herbivores"]],
     B_pred = biomass[["predators"]],
-    B_inv = biomass[["inverts"]],
     J_herb = getN(params, min_w = 10^-1.5, max_w = 1.6)[["herbivores"]],
     diet_pred = diet[["predators"]],
     diet_herb = diet[["herbivores"]],
@@ -79,6 +79,10 @@ tuning_profile <- read.csv(here("inst/data-csv/tuning_profile.csv"))
 # and put back the starting values used before calibration:
 species <- caribbean_3_species
 species[c("gamma", "h", "erepro", "R_max")] <- NULL
+# The table's invertebrate biomass (40 g/m^2) has no known source, so
+# invertebrates get no biomass target; with NA, calibrateReefBiomass() and
+# matchBiomasses() leave them out
+species$biomass_observed[species$species == "inverts"] <- NA
 # Metabolism: the model ends up with mizer's default (Step 10). While the
 # model is still far from calibrated, that default makes young predators,
 # which live on scarce plankton, grow too slowly to ever mature, so
