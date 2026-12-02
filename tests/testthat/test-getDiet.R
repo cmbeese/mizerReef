@@ -1,6 +1,7 @@
-# mizer's own getDiet() methods, which ignore predation refuge
-mizer_getDiet <- utils::getS3method("getDiet", "MizerParams")
-mizer_getDiet_sim <- utils::getS3method("getDiet", "MizerSim")
+# mizerReef has no getDiet() method: mizer's getDiet() splits the encounter
+# rate between food sources with getEncounterByPrey(), and mizerReef's method
+# for that adds the refuge. mizer's own method ignores the refuge.
+mizer_by_prey <- utils::getS3method("getEncounterByPrey", "MizerParams")
 
 # The model state at one saved time of a simulation
 sim_state <- function(sim, i) {
@@ -50,6 +51,13 @@ expect_each_equal <- function(actual, expected, info = NULL) {
     expect_lt(max(abs(actual - expected) / scale), 1e-8, label = info)
 }
 
+# The diet mizer's getDiet() builds from an encounter split by food source
+diet_from_by_prey <- function(params, by_prey, s = initial_state(params)) {
+    feeding_level <- getFeedingLevel(params, n = s$n, n_pp = s$n_pp,
+                                     n_other = s$n_other, time_range = s$t)
+    sweep(by_prey, c(1, 2), (1 - feeding_level) * (s$n > 0), "*")
+}
+
 expect_diet_consistent <- function(params, diet, s = initial_state(params),
                                    info = NULL) {
     bal <- prey_balance(params, diet, s)
@@ -58,6 +66,43 @@ expect_diet_consistent <- function(params, diet, s = initial_state(params),
                       info = info)
 }
 
+test_that("getEncounterByPrey() sums to the model's encounter rate", {
+    data(caribbean_3_model, caribbean_10_model)
+    for (params in list(caribbean_3_model, caribbean_10_model)) {
+        expect_each_equal(rowSums(getEncounterByPrey(params), dims = 2),
+                          getEncounter(params))
+    }
+
+    # Default, named and positional arguments, away from the initial state
+    params <- caribbean_3_model
+    sim <- project(params, t_max = 2, t_save = 1, progress_bar = FALSE)
+    s <- sim_state(sim, 3)
+    expect_false(isTRUE(all.equal(s$n, initialN(params))))
+    expected <- getEncounter(params, n = s$n, n_pp = s$n_pp,
+                             n_other = s$n_other)
+    named <- getEncounterByPrey(params, n = s$n, n_pp = s$n_pp,
+                                n_other = s$n_other, t = 0)
+    expect_each_equal(rowSums(named, dims = 2), expected)
+    expect_equal(getEncounterByPrey(params, s$n, s$n_pp, s$n_other), named)
+    expect_equal(getEncounterByPrey(params, s$n, s$n_pp, s$n_other, 0), named)
+    expect_equal(getEncounterByPrey(params, n = initialN(params)),
+                 getEncounterByPrey(params))
+})
+
+test_that("getDiet() and getTrophicLevel() split the encounter without rescaling", {
+    data(caribbean_3_model)
+    params <- caribbean_3_model
+    withr::local_options(mizer_info_level = 3)
+    # With mizerReef's method the split is exact, so mizer has nothing to say
+    expect_no_message(getDiet(params))
+    expect_no_message(getTrophicLevel(params))
+    # Without it, mizer's split ignores the refuge, doesn't add up to the
+    # encounter rate, and mizer says it has rescaled it
+    local_mocked_s3_method("getEncounterByPrey", "mizerReef",
+                           function(params, ...) mizer_by_prey(params, ...))
+    expect_message(getDiet(params), "does not say how the change is shared")
+})
+
 test_that("getDiet() matches the model's consumption in both bundled models", {
     data(caribbean_3_model, caribbean_10_model)
     for (params in list(caribbean_3_model, caribbean_10_model)) {
@@ -65,10 +110,11 @@ test_that("getDiet() matches the model's consumption in both bundled models", {
     }
 })
 
-test_that("mizer's own getDiet() method overstates prey that use refuge", {
+test_that("mizer's own split of the encounter overstates prey that use refuge", {
     data(caribbean_3_model)
     params <- caribbean_3_model
-    bal <- prey_balance(params, mizer_getDiet(params, proportion = FALSE))
+    diet <- diet_from_by_prey(params, mizer_by_prey(params))
+    bal <- prey_balance(params, diet)
     # predators use refuge, inverts don't
     expect_gt(bal["consumed", "predators"], 1.1 * bal["lost", "predators"])
     expect_equal(bal["consumed", "inverts"], bal["lost", "inverts"],
@@ -107,7 +153,7 @@ test_that("getDiet() uses the given algae and detritus for the feeding level", {
     expect_diet_consistent(params, diet, s)
 })
 
-test_that("getDiet() takes other components from the prey outside refuge for blocked predators", {
+test_that("getEncounterByPrey() takes other components from the prey outside refuge for blocked predators", {
     data(caribbean_3_model)
     # A component whose encounter depends on the fish abundances. For blocked
     # predators the model evaluates it with the prey outside refuge.
@@ -123,26 +169,34 @@ test_that("getDiet() takes other components from the prey outside refuge for blo
                            initial_value = 1,
                            dynamics_fun = "test_n_dynamics",
                            encounter_fun = "test_n_encounter")
+    expect_each_equal(rowSums(getEncounterByPrey(params), dims = 2),
+                      getEncounter(params))
     expect_diet_consistent(params, getDiet(params, proportion = FALSE))
 })
 
-test_that("getDiet() leaves the diet of predators not blocked by refuge unchanged", {
+test_that("getEncounterByPrey() leaves predators not blocked by refuge unchanged", {
     data(caribbean_10_model)
     params <- caribbean_10_model
     open <- !params@species_params$blocked_pred
     expect_true(any(open) && any(!open))
-    expect_equal(getDiet(params, proportion = FALSE)[open, , ],
-                 mizer_getDiet(params, proportion = FALSE)[open, , ],
-                 ignore_attr = TRUE)
+    expect_equal(getEncounterByPrey(params)[open, , ],
+                 mizer_by_prey(params)[open, , ])
 })
 
-test_that("getDiet() equals mizer's method when no predator is blocked", {
+test_that("getEncounterByPrey() equals mizer's method when no predator is blocked", {
     data(caribbean_3_model)
     params <- caribbean_3_model
     sp <- species_params(params)
     sp$blocked_pred <- FALSE
     species_params(params) <- sp
-    expect_equal(getDiet(params), mizer_getDiet(params), ignore_attr = TRUE)
+    expect_equal(getEncounterByPrey(params), mizer_by_prey(params))
+})
+
+test_that("getEncounterByPrey() equals mizer's method when nothing hides in refuge", {
+    data(caribbean_3_model)
+    params <- newRefuge(caribbean_3_model, new_method = "noncomplex")
+    expect_true(all(getVulnerable(params) == 1))
+    expect_equal(getEncounterByPrey(params), mizer_by_prey(params))
 })
 
 test_that("getDiet() applies the refuge with default, named and positional arguments", {
@@ -153,8 +207,9 @@ test_that("getDiet() applies the refuge with default, named and positional argum
                         n_other = initialNOther(params), t = 0)
     expect_equal(getDiet(params), explicit)
     expect_equal(getDiet(params, FALSE), getDiet(params, proportion = FALSE))
-    expect_false(isTRUE(all.equal(getDiet(params), mizer_getDiet(params),
-                                  ignore_attr = TRUE)))
+    unaware <- diet_from_by_prey(params, mizer_by_prey(params))
+    expect_false(isTRUE(all.equal(getDiet(params, proportion = FALSE),
+                                  unaware, ignore_attr = TRUE)))
 
     # Positional abundances that differ from the defaults must be used
     sim <- project(params, t_max = 2, t_save = 1, progress_bar = FALSE)
@@ -167,63 +222,72 @@ test_that("getDiet() applies the refuge with default, named and positional argum
                          n_other = s$n_other))
 })
 
-test_that("getDiet() runs an extension stacked above mizerReef once", {
+test_that("getEncounterByPrey() runs an extension stacked above mizerReef once", {
     data(caribbean_3_model)
     params <- caribbean_3_model
     # Defined here, S3 dispatch finds it without registering it globally
-    getDiet.testStackedExt <- function(object, proportion = TRUE, ...) {
+    getEncounterByPrey.testStackedExt <- function(params, ...) {
         2 * NextMethod()
     }
     stacked <- params
     class(stacked) <- c("testStackedExt", class(params))
-    expect_equal(getDiet(stacked, proportion = FALSE),
-                 2 * getDiet(params, proportion = FALSE))
-    expect_equal(getDiet(stacked, proportion = FALSE, n = initialN(params),
-                         n_pp = initialNResource(params),
-                         n_other = initialNOther(params)),
-                 2 * getDiet(params, proportion = FALSE))
+    expect_equal(getEncounterByPrey(stacked), 2 * getEncounterByPrey(params))
+    expect_equal(getEncounterByPrey(stacked, n = initialN(params),
+                                    n_pp = initialNResource(params),
+                                    n_other = initialNOther(params)),
+                 2 * getEncounterByPrey(params))
 })
 
-test_that("getDiet() keeps t when an extension above passes positional arguments", {
+test_that("getEncounterByPrey() keeps t when an extension above passes it on", {
     data(caribbean_3_model, rubble_scale)
     params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
                              bleach_time = 1, degrade = TRUE)
     # The refuge changes at t = 1, so a wrong t would show
-    expect_false(isTRUE(all.equal(getDiet(params), getDiet(params, t = 1))))
-    # An extension above using the same named-NextMethod() pattern
-    getDiet.testUpperExt <- function(object, proportion = TRUE,
-                                     n = initialN(object),
-                                     n_pp = initialNResource(object),
-                                     n_other = initialNOther(object), ...) {
-        NextMethod(proportion = proportion, n = n, n_pp = n_pp,
-                   n_other = n_other)
+    at_t1 <- getEncounterByPrey(params, t = 1)
+    expect_false(isTRUE(all.equal(getEncounterByPrey(params), at_t1)))
+    expect_each_equal(rowSums(at_t1, dims = 2), getEncounter(params, t = 1))
+    expect_equal(getEncounterByPrey(params, initialN(params),
+                                    initialNResource(params),
+                                    initialNOther(params), 1), at_t1)
+
+    # An extension above with a bare NextMethod(), called positionally
+    getEncounterByPrey.testBareExt <- function(params, ...) NextMethod()
+    bare <- params
+    class(bare) <- c("testBareExt", class(params))
+    expect_equal(getEncounterByPrey(bare, initialN(params),
+                                    initialNResource(params),
+                                    initialNOther(params), 1), at_t1)
+
+    # An extension above that names every argument to NextMethod(), with a
+    # positional `n` from its caller
+    getEncounterByPrey.testNamedExt <- function(params,
+                                                n = initialN(params),
+                                                n_pp = initialNResource(params),
+                                                n_other = initialNOther(params),
+                                                t = 0, ...) {
+        NextMethod(n = n, n_pp = n_pp, n_other = n_other, t = t)
     }
-    upper <- params
-    class(upper) <- c("testUpperExt", class(params))
-    expect_equal(getDiet(upper, TRUE, initialN(params)), getDiet(params))
+    named <- params
+    class(named) <- c("testNamedExt", class(params))
+    expect_equal(getEncounterByPrey(named, initialN(params)),
+                 getEncounterByPrey(params))
+    expect_equal(getEncounterByPrey(named, initialN(params), t = 1), at_t1)
 })
 
-test_that("getDiet() asks for t rather than time_range on a params object", {
+test_that("getEncounterByPrey() asks for a single time", {
     data(caribbean_3_model)
-    expect_error(getDiet(caribbean_3_model, time_range = 3), "single time as `t`")
-    expect_error(getDiet(caribbean_3_model, t = c(0, 5)), "not a number")
+    expect_error(getEncounterByPrey(caribbean_3_model, t = c(0, 5)),
+                 "not a number")
 })
 
-test_that("getDiet() works with NaN abundances, as mizer's method does", {
+test_that("getEncounterByPrey() works with NaN abundances, as mizer's method does", {
+    # mizer's getDiet() itself stops on NaN abundances, for any model
     data(caribbean_3_model)
     params <- caribbean_3_model
     n <- initialN(params)
     n["herbivores", 50:60] <- NaN
-    expect_no_error(mizer_getDiet(params, n = n))
-    expect_no_error(getDiet(params, n = n))
-    expect_no_error(getDiet(params, proportion = FALSE, n = n))
-})
-
-test_that("getDiet() equals mizer's method when nothing hides in refuge", {
-    data(caribbean_3_model)
-    params <- newRefuge(caribbean_3_model, new_method = "noncomplex")
-    expect_true(all(getVulnerable(params) == 1))
-    expect_equal(getDiet(params), mizer_getDiet(params), ignore_attr = TRUE)
+    expect_no_error(mizer_by_prey(params, n = n))
+    expect_no_error(getEncounterByPrey(params, n = n))
 })
 
 test_that("getDiet() proportions sum to 1 wherever fish eat", {
@@ -243,7 +307,7 @@ test_that("getDiet() keeps the diet of predator sizes that refuge hides complete
     expect_true(any(hidden))
     expect_diet_consistent(params, getDiet(params, proportion = FALSE))
 
-    # Also for abundances so small that n * 1e-20 underflows to 0
+    # Also for abundances so small that hiding them underflows
     tiny <- which(hidden)[1]
     params@initial_n["predators", tiny] <- 1e-306
     diet <- getDiet(params, proportion = FALSE)
@@ -260,20 +324,6 @@ test_that("getDiet() uses the model's feeding level for satiating blocked predat
     expect_diet_consistent(params, getDiet(params, proportion = FALSE))
 })
 
-test_that("getDiet(sim) selects times like mizer's method", {
-    data(caribbean_3_model)
-    sim <- project(caribbean_3_model, t_max = 2, t_save = 1, progress_bar = FALSE)
-    # Without degradation the time doesn't change the diet, so mizer's
-    # MizerSim method (which drops the time) gives the same values
-    for (args in list(list(), list(time_range = 1), list(time_range = c(1, 2)),
-                      list(time_range = 1, drop = TRUE),
-                      list(proportion = FALSE, time_range = 2))) {
-        expect_equal(do.call(getDiet, c(list(sim), args)),
-                     do.call(mizer_getDiet_sim, c(list(sim), args)),
-                     info = deparse(args))
-    }
-})
-
 test_that("plotDiet() shows the refuge-aware diet", {
     data(caribbean_3_model)
     params <- caribbean_3_model
@@ -283,8 +333,10 @@ test_that("plotDiet() shows the refuge-aware diet", {
     wi <- which.min(abs(params@w - row$w))
     expect_equal(row$Proportion, diet["predators", wi, "predators"],
                  tolerance = 1e-8, ignore_attr = TRUE)
-    # mizer's own method shows more cannibalism, because it ignores refuge
-    expect_lt(row$Proportion, mizer_getDiet(params)["predators", wi, "predators"])
+    # Without the refuge there would be more cannibalism
+    unaware <- diet_from_by_prey(params, mizer_by_prey(params))
+    unaware <- unaware["predators", wi, ] / sum(unaware["predators", wi, ])
+    expect_lt(row$Proportion, unaware[["predators"]])
 
     sim <- project(params, t_max = 1, progress_bar = FALSE)
     expect_s3_class(plotDiet(sim), "ggplot")
