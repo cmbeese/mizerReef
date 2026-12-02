@@ -187,7 +187,8 @@ setAlgaeParams <- function(params,
 #'
 #'      The proportions of decomposing mass from senescence (`sen_decomp`) and
 #'      external mortality (`ext_decomp`) that become detritus are set here,
-#'      with typical defaults of 0.8 and 0.2, respectively. The rate at which
+#'      both with a default of 0.8, the share of dead fish that Rogers et al.
+#'      (2018) send to detritus. The rate at which
 #'      detritus sinks from the pelagic zone (`d_external_initial`) is also set,
 #'      controlling detritus input from external sources. These values may be
 #'      reset by [reefSteady()] to ensure steady state abundances match observed
@@ -208,7 +209,7 @@ setAlgaeParams <- function(params,
 #' @param sen_decomp Numeric. Proportion of decomposing mass from senescence mortality
 #'                   that becomes detritus. Default is 0.8.
 #' @param ext_decomp Numeric. Proportion of decomposing mass from external mortality
-#'                   that becomes detritus. Default is 0.2.
+#'                   that becomes detritus. Default is 0.8.
 #' @param external Numeric. Rate at which detritus biomass sinks from the pelagic
 #'                 zone (grams per year). Default is 1.
 #' @param UR_interaction Optional. A named list or array with one or more resource interaction
@@ -298,7 +299,7 @@ setDetritusParams <- function(params,
 
     # ext_decomp check
     if (is.null(ext_decomp)) {
-        params@other_params$detritus$ext_decomp <- 0.2
+        params@other_params$detritus$ext_decomp <- 0.8
     } else {
         if (!is.numeric(ext_decomp)) stop("ext_decomp should be a numerical value.")
         if (ext_decomp < 0 || ext_decomp > 1) stop("ext_decomp must be a proportion between 0 and 1.")

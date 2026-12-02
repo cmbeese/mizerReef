@@ -5,9 +5,21 @@ test_that("setDetritusParams defaults match its documented values", {
 
     expect_equal(result@other_params$detritus$capacity, 1)
     expect_equal(result@other_params$detritus$sen_decomp, 0.8)
-    expect_equal(result@other_params$detritus$ext_decomp, 0.2)
+    expect_equal(result@other_params$detritus$ext_decomp, 0.8)
     expect_equal(result@other_params$detritus$external, 1)
     expect_false(result@other_params$use_UR_cc)
+})
+
+test_that("newReefParams sends 80% of dead fish to detritus by default", {
+    # As in Rogers et al. (2018) and mizerReef 1.x. mizerReef 2.0 had 0.2 for
+    # external mortality, from a slip in the documentation.
+    params <- suppressWarnings(suppressMessages(newReefParams(
+        species_params = caribbean_3_species,
+        interaction = caribbean_3_interaction,
+        method = "binned", method_params = tuning_profile
+    )))
+    expect_equal(params@other_params$detritus$ext_decomp, 0.8)
+    expect_equal(params@other_params$detritus$sen_decomp, 0.8)
 })
 
 test_that("setDetritusParams stores the supplied values", {
