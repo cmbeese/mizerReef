@@ -121,8 +121,5 @@ importFrom(plotly,ggplotly)
 importFrom(plyr,aaply)
 importFrom(reshape2,melt)
 importFrom(scales,rescale)
-importFrom(stats,
-  complete.cases,
-  mvfft
-)
+importFrom(stats,complete.cases)
 importFrom(utils,data)

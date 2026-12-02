@@ -26,7 +26,7 @@ Description: This package extends the mizer framework to support multi-species s
 License: GPL-3
 Depends:
     R (>= 4.1.0),
-    mizer (>= 3.4.0)
+    mizer (>= 3.4.0.9003)
 Imports:
     mizerExperimental (>= 3.3.0),
     assertthat,

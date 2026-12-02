@@ -653,20 +653,10 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
         # except the feeding kernel phi_i(w_p/w).
         prey <- sweep(prey, 2, params@w_full * params@dw_full, "*")
         # Eq (3.4) is then a convolution integral in terms of prey[w_p]
-        # and phi[w_p/w]. We approximate the integral by the trapezoidal
-        # method. Using the convolution theorem we can evaluate the resulting
-        # sum via fast fourier transform.
-        # mvfft() does a Fourier transform of each column of its argument, but
-        # we need the Fourier transforms of each row, so we need to apply
-        # mvfft() to the transposed matrices and then transpose again at
-        # the end.
-        avail_energy <- Re(base::t(mvfft(
-            base::t(params@ft_pred_kernel_e) *
-                mvfft(base::t(prey)),
-            inverse = TRUE
-        ))) / length(params@w_full)
-        # Only keep the bit for fish sizes
-        avail_energy <- avail_energy[, idx_sp, drop = FALSE]
+        # and phi[w_p/w]. mizer's convolve_pred_kernel() evaluates it by
+        # fast Fourier transform on the grid of the model's defaults
+        # edition, and returns the values at fish sizes only.
+        avail_energy <- convolve_pred_kernel(params, prey)
         # Due to numerical errors we might get negative or very small entries
         # that should be 0
         avail_energy[avail_energy < 1e-18] <- 0
@@ -681,14 +671,7 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
         # except the feeding kernel phi_i(w_p/w).
         v_prey <- sweep(v_prey, 2, params@w_full * params@dw_full, "*")
 
-        v_avail_energy <- Re(base::t(mvfft(
-            base::t(params@ft_pred_kernel_e) *
-                mvfft(base::t(v_prey)),
-            inverse = TRUE
-        ))) / length(params@w_full)
-
-        # Only keep the bit for fish sizes
-        v_avail_energy <- v_avail_energy[, idx_sp, drop = FALSE]
+        v_avail_energy <- convolve_pred_kernel(params, v_prey)
         # Due to numerical errors we might get negative or very small entries
         # that should be 0
         v_avail_energy[v_avail_energy < 1e-18] <- 0
