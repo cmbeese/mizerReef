@@ -32,9 +32,10 @@
 # f(params, , n_pp), does count as passed: a bare call fills it with the
 # current value. getEncounterByPrey.mizerReef(), a generic that users call
 # directly, names `n` only when the call has no slot for it: `n` not given
-# and no blank argument, counted with nargs(), which also sees blanks passed
-# on through a wrapper's `...`. No positional argument can clash with it
-# then.
+# and either no blank argument, counted with nargs(), which also sees blanks
+# passed on through a wrapper's `...`, or only blanks that are other
+# arguments', as in f(params, n_pp = ), which has_n_slot() reads from the
+# call. No positional argument can clash with it then.
 # ============================================================================
 
 #' @method projectEncounter mizerReef

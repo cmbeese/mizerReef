@@ -356,6 +356,11 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
     n_blank <- nargs() - ...length() -
         sum(!missing(params), n_given, !missing(n_pp), !missing(n_other),
             !missing(t))
+    # Whether the call has a slot for `n`, given or blank. A blank may also
+    # be another argument's, as in getEncounterByPrey(params, n_pp = ), so
+    # then read the call.
+    n_slot <- n_given ||
+        (n_blank > 0 && has_n_slot(sys.call(), sys.function(), parent.frame()))
     assert_that(is.number(t))
     # Upgrade an object saved with an older mizerReef before reading its
     # refuge data. mizer's getDiet() has done this already, but users can
@@ -383,13 +388,10 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
     # at all, so name it. That is safe only when the call has no slot for
     # `n`, given or blank: naming it would otherwise move the positional
     # arguments after it (see the note at the top of reef-project_methods.R).
-    # With `n` not given and no blank argument, `n` has no slot, and no
-    # argument after it can have been given by position, as it would have
-    # filled `n`. The one call this gets wrong is a blank given by name, as
-    # in getEncounterByPrey(params, n_pp = ), which nobody writes: `n` is
-    # then passed bare, and the next method uses its default.
+    # Without a slot for `n`, no argument after it can have been given by
+    # position, as it would have filled `n`.
     by_prey <- NextMethod()
-    if (n_given || n_blank > 0) {
+    if (n_slot) {
         n <- vulnerable * n
         by_prey_vul <- NextMethod()
     } else {
@@ -481,4 +483,21 @@ stop_on_time_range <- function(fun, dot_names) {
     }
     stop("For a params object, ", fun, "() takes a single time as `t`. ",
          hint, call. = FALSE)
+}
+
+# For getEncounterByPrey.mizerReef(), when `n` is missing and some argument
+# is blank: does the call `call` to the method `fun` have a slot for `n`,
+# as in f(params, , n_pp) or f(params, n = ), or is the blank another
+# argument's, as in f(params, n_pp = )? nargs() can't tell. match.call()
+# drops blanks written in the call itself, so mark them first. It keeps
+# blanks passed on through a wrapper's `...` (as `..1` and so on) when it
+# fills in the `...` from `env`, the frame that called the generic.
+has_n_slot <- function(call, fun, env) {
+    args <- as.list(call)
+    for (i in seq_along(args)[-1]) {
+        if (identical(args[[i]], quote(expr = ))) {
+            args[[i]] <- quote(blank)
+        }
+    }
+    "n" %in% names(match.call(fun, as.call(args), envir = env))
 }

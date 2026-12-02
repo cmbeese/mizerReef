@@ -256,10 +256,16 @@ above. If not, it calls `NextMethod(n = vulnerable * n)`, which is safe
 then: without a slot for `n`, no later argument can have been given by
 position either, as it would have filled `n`. To find blanks it counts the
 arguments with `nargs()`, which includes blanks, and subtracts those that
-`missing()` says were given. `sys.call()` would miss a blank passed on
-through a wrapper's `...`, as in `wrapper(params, , n_pp)` with
-`wrapper <- function(params, ...) getEncounterByPrey(params, ...)`: there
-the call shows `...`, not the blank.
+`missing()` says were given. When `n` is missing and some argument is blank,
+the blank may be in `n`'s slot or another argument's, as in
+`getEncounterByPrey(params, n_pp = )`. Only then does the method read the
+call, with `match.call()`. That drops blanks written in the call itself, so
+the method marks them first. Blanks passed on through a wrapper's `...`, as
+in `wrapper(params, , n_pp)` with
+`wrapper <- function(params, ...) getEncounterByPrey(params, ...)`,
+`match.call()` keeps as `..1` and so on when it fills in the `...`.
+`sys.call()` alone would miss those: there the call shows `...`, not the
+blank.
 
 # Algae and detritus: two unstructured resource components
 
@@ -519,7 +525,8 @@ mizerReef illustrates the following extension mechanisms working together:
 2. **S3 extension classes + S3 dispatch** — `mizerReef` and `mizerReefSim` ensure
    that reef-specific methods (`projectEncounter`, `projectFeedingLevel`,
    `projectPredMort`, `projectMort`, `getBiomass`, `getEncounterByPrey`,
-   `getDiet`, `getTrophicLevel`, `removeSpecies`, `scaleModel`, `steady`,
+   `getDiet`, `getTrophicLevel`, `getTrophicLevelBySpecies`, `removeSpecies`,
+   `scaleModel`, `steady`,
    `tuneSteadyState`,
    `findSteadyState`) are dispatched automatically. All but `steady` and
    `tuneSteadyState` call `NextMethod()` at least once, so the standard mizer

@@ -367,7 +367,7 @@ test_that("every refuge calculation stops on a missing blocked_pred", {
     expect_equal(getEncounterByPrey(params), mizer_by_prey(params))
 })
 
-test_that("getEncounterByPrey() fills blank positional arguments as mizer does", {
+test_that("getEncounterByPrey() fills blank arguments as mizer does", {
     data(caribbean_3_model, rubble_scale)
     params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
                              bleach_time = 1, degrade = TRUE)
@@ -386,6 +386,14 @@ test_that("getEncounterByPrey() fills blank positional arguments as mizer does",
                  getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
     expect_equal(getEncounterByPrey(n_pp = s$n_pp, params, , , 1),
                  getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    # A blank given by name: the call has no slot for `n` unless the blank
+    # is `n`'s own, so the refuge-reduced `n` must be named
+    expect_equal(getEncounterByPrey(params, n_pp = , t = 1), at_t1)
+    expect_equal(getEncounterByPrey(params, n_other = , n_pp = s$n_pp, t = 1),
+                 getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    expect_equal(getEncounterByPrey(params, n = , t = 1), at_t1)
+    expect_false(isTRUE(all.equal(getEncounterByPrey(params, n_pp = , t = 1),
+                                  mizer_by_prey(params, t = 1))))
 
     # Through an extension above with a bare NextMethod()
     getEncounterByPrey.testBlankExt <- function(params, ...) NextMethod()
@@ -393,15 +401,19 @@ test_that("getEncounterByPrey() fills blank positional arguments as mizer does",
     class(ext) <- c("testBlankExt", class(params))
     expect_equal(getEncounterByPrey(ext, , s$n_pp, , 1),
                  getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    expect_equal(getEncounterByPrey(ext, n_pp = , t = 1), at_t1)
 
     # Through a wrapper's `...`, where the call shows `...`, not the blanks
     wrapper <- function(params, ...) getEncounterByPrey(params, ...)
     expect_equal(wrapper(params, , s$n_pp, , 1),
                  getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
     expect_equal(wrapper(params, , n_pp = s$n_pp), with_n_pp)
+    expect_equal(wrapper(params, n_pp = , t = 1), at_t1)
+    expect_equal(wrapper(params, n = , n_pp = s$n_pp), with_n_pp)
     wrapper2 <- function(...) wrapper(...)
     expect_equal(wrapper2(params, , s$n_pp, , 1),
                  getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    expect_equal(wrapper2(params, n_pp = , t = 1), at_t1)
     # A component that reads the params object, here its initial abundances,
     # sees the model as it is, whichever way `n` is passed
     assign("test_initial_n_encounter", function(params, n, n_pp, n_other, t,
