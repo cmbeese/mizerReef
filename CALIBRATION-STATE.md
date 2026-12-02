@@ -5,7 +5,7 @@ short, and delete it before `calibrate-caribbean-3` merges into `main`. Standing
 rules and decisions are in `CLAUDE.md`, and the to-do list is issue #12. The
 full history is in `ignore/calibration-log-archive.md` (local, gitignored).
 
-Updated 2026-12-02, at the end of the session.
+Updated 2026-12-02, at the end of the second session.
 
 ## What the model must do
 
@@ -54,7 +54,8 @@ Updated 2026-12-02, at the end of the session.
 
     Step 10 breaks it.
   - Runs with plankton to 1 g (`pp1`) were started on mizer master and
-    stopped, because of the diet bug below. No results.
+    stopped, because of the diet bug. No results. Their diet numbers were
+    wrong, so rerun them after the merge below.
 - **The committed tutorial doesn't run end to end** (commit 5847beb). It
   dropped the unsourced invert target, but `R_inv` is still a solver knob
   (8 knobs, 7 targets). Choose an invert anchor first; the sweeps use `kr`
@@ -63,33 +64,55 @@ Updated 2026-12-02, at the end of the session.
   standing algae (`ignore/reports/algae-capacity-sources.md`), and tutorial
   Step 9 uses it.
 
-## Blocker (fresh session)
+## Pending merges (the old blocker)
 
-mizer master (3.4.0.9003) fixed our sizespectrum/mizer#613, and now mizerReef's
-`getDiet()` applies the refuge twice. 20 tests fail and 1 errors, all diet
-tests, so the calibration's diet target is wrong. The fix is in issue #12,
-section "mizer master compatibility", PR A:
+The diet bug under mizer master is fixed in three PRs off `main`, open for
+the user's review (2026-12-02):
 
-- `getEncounterByPrey.mizerReef()`;
-- remove our `getDiet()` methods;
-- `convolve_pred_kernel()`.
+- **#14**, mizer master compatibility: `getEncounterByPrey.mizerReef()`,
+  no `getDiet()` methods, `convolve_pred_kernel()`, mizer >= 3.4.0.9003, and
+  the bundled models restamped for it;
+- **#15**: no senescence deaths in detritus when senescence is off;
+- **#16**: `ext_decomp` default back to 0.8.
 
-Also must fix: senescence deaths counted in detritus when senescence is off
-(#12, small fixes). Don't calibrate until PR A is merged into this branch.
+All three touch `NEWS.md`, so after the first merges, the others need
+`main` merged in (new commits, no force-push).
+
+**Rehearsal** (local branch `tmp/merge-rehearsal`, not pushed): this branch
+with all three merged in passes the full suite (404 tests, 0 failures), and
+the diet target reads **33.0 / 16.9 / 50.1**. Merging `main` into this
+branch will hit these conflicts; resolve them as in the rehearsal:
+
+1. `data/caribbean_3_model.rda`: keep this branch's model
+   (`git checkout --ours`), then restamp it: `validParams()` and save with
+   gzip. Without that, mizer warns on every use, and testthat crashes in
+   `test-getDiet.R`. Rates and projections are bit-identical (checked).
+2. `tests/testthat/test-getDiet.R`: take `main`'s (`--theirs`). It already
+   has this branch's 100 g `plotDiet()` fix.
+3. `NEWS.md`: keep both sides' entries. `main`'s `getDiet()` entry replaces
+   the old wording.
+4. `R/detritus_components.R`: keep this branch's `reefSenMort()` (for speed)
+   inside `main`'s `include_sen_mort` check.
+5. `R/reef-setParams.R`, `tests/testthat/test-setDetritusParams.R`,
+   `vignettes/tuning-diet-composition.Rmd`: keep this branch's
+   `feces_decomp` and `main`'s `ext_decomp` 0.8, then `devtools::document()`.
+6. Not a conflict, but a test failure: pin `ext_decomp = 0.2` in
+   `inst/scripts/caribbean-3-calibration-clean.r` and in the rebuild test of
+   `test-caribbean_3_model.R`. The bundled model was built with the old
+   default.
 
 ## Next
 
-1. PR A off `main`, then the senescence detritus fix; merge `main` into this
-   branch.
-2. Rerun with plankton up to 1 g (thesis value; tokens `pp1`, `pp1+ws01`,
-   `pp1+ws11`) and an arm with predator beta 30. Use 10 g inverts and the new
-   algae capacity. Judge each run on:
+1. The user reviews and merges #14, #15 and #16.
+2. Merge `main` into this branch (recipe above), run the full suite, and
+   check that the 33/17/50 target test passes.
+3. Only when the user says: rerun with plankton up to 1 g (thesis value;
+   tokens `pp1`, `pp1+ws01`, `pp1+ws11`) and an arm with predator beta 30.
+   Use 10 g inverts and the new algae capacity. Judge each run on:
    - predator size shares;
    - small predators (about 10/m²);
    - contested holes;
    - complex/flat.
-3. Put the `ext_decomp` default back to 0.8 (#12). The current 0.2 was a
-   documentation slip; the thesis code used 0.8, as Rogers does.
 
 ## Decisions in force (calibration-specific; general ones are in CLAUDE.md)
 
@@ -106,10 +129,14 @@ Also must fix: senescence deaths counted in detritus when senescence is off
   under review: the thesis used 1 g.
 - Algae capacity is 5× standing algae (`cap = 4`). Detritus gets no capacity
   (`detritus_cap = Inf`, now the default).
+- `ext_decomp` is 0.8 (Rogers; the default again with #16). The tutorial
+  already passes it.
 
 ## How to run
 
-From the repo root (`.Renviron` loads `ignore/rlib-mizer-3.4`):
+From the repo root (`.Renviron` loads `ignore/rlib-mizer-3.4`, which holds
+mizer 6216e56 and mizerExperimental dcfe076, both GitHub master as of
+2026-12-02):
 
     Rscript ignore/calibration-sweeps-2026-12-01-invert-slope/run_tutorial.R \
       <label> zero 1 0.25 4 x <step5 rounds> <step5 factor> <tokens joined by +>
