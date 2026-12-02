@@ -1,5 +1,28 @@
 # mizerReef (development version)
 
+## Needs the latest mizer
+
+- mizerReef now needs mizer 3.4.0.9003 or later, from mizer's GitHub
+  master. That version fixed sizespectrum/mizer#613: `getDiet()` and
+  `getTrophicLevel()` split the model's own encounter rate between food
+  sources with the new generic `getEncounterByPrey()`. mizerReef's own
+  `getDiet()` methods, which worked around #613, would now apply the refuge
+  a second time, so they have been removed. The refuge now enters through
+  the new `getEncounterByPrey.mizerReef()`, which makes the same change as
+  the model's encounter rate: predators blocked by refuge only encounter
+  prey outside refuge.
+- `getTrophicLevel()` now works with the refuge on mizerReef models. Its
+  numerator used to count prey hidden in refuge while its denominator
+  didn't, so predators in `caribbean_3_model` reached a trophic level of
+  11.9. They now reach 5.0. It still counts algae and detritus as trophic
+  level 0, so herbivores and large invertebrates come out near 1.
+- `reefEncounter()` uses mizer's `convolve_pred_kernel()` instead of its own
+  Fourier transform, so it follows the grid of the model's defaults edition.
+- The bundled `caribbean_3_model` and `caribbean_10_model` are stored
+  upgraded to the current mizer, which records them as defaults edition 1.
+  Their rates are unchanged. Before, mizer warned that they were created
+  with an earlier version every time they were used.
+
 ## Migration to mizer 3.4 S3 extension architecture
 
 - **S3 extension classes**: `mizerReef` and `mizerReefSim` are now ordinary entries
@@ -38,22 +61,23 @@
 
 ## Bug fixes
 
-- `getDiet()` and `plotDiet()` now account for predation refuge. mizerReef
-  had no `getDiet()` method, so mizer's own computed the diet of predators
-  blocked by refuge (`blocked_pred = TRUE`) from the whole prey population.
-  The model itself only lets them encounter prey outside refuge,
-  `getVulnerable() * n`, so their diets overstated every prey group that uses
-  refuge. In the bundled `caribbean_3_model`, a 500 g predator appeared to get
-  6.4% of its food from other predators; in the model it gets 0.2%. Only the
-  reported diet was wrong: biomass, growth, mortality and projections have
-  always used the refuge. The diet figures in the vignettes change
-  accordingly, as does mizerExperimental's `plotDietX()`. `getDiet()` also
-  uses the model's feeding level at the given algae and detritus biomasses
-  and time. mizer's own method used the initial algae and detritus at t = 0,
+- `getDiet()` and `plotDiet()` now account for predation refuge. mizer
+  computed the diet of predators blocked by refuge (`blocked_pred = TRUE`)
+  from the whole prey population. The model itself only lets them encounter
+  prey outside refuge, `getVulnerable() * n`, so their diets overstated every
+  prey group that uses refuge. In the bundled `caribbean_3_model`, a 500 g
+  predator appeared to get 6.4% of its food from other predators; in the
+  model it gets 0.2%. Only the reported diet was wrong: biomass, growth,
+  mortality and projections have always used the refuge. The diet figures in
+  the vignettes change accordingly, as does mizerExperimental's
+  `plotDietX()`. The refuge enters through `getEncounterByPrey.mizerReef()`
+  (see above). With the mizer this version needs, `getDiet()` also uses the
+  model's feeding level at the given algae and detritus biomasses and time.
+  Earlier versions of mizer used the initial algae and detritus at t = 0,
   which misreported how much satiating consumers, such as herbivores and
-  invertebrates, eat once algae or detritus change. On a simulation it now
-  uses each saved time, which also matters for the refuge when degradation
-  is switched on.
+  invertebrates, eat once algae or detritus change. On a simulation it uses
+  each saved time, which also matters for the refuge when degradation is
+  switched on.
 - mizer's `scaleModel()` now scales a mizerReef model's algae and detritus
   parameters, exactly as `scaleReefModel()` always has. It used to multiply
   the algae and detritus biomasses by the factor but leave their encounter
