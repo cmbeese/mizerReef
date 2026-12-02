@@ -11,11 +11,14 @@
   the new `getEncounterByPrey.mizerReef()`, which makes the same change as
   the model's encounter rate: predators blocked by refuge only encounter
   prey outside refuge.
-- `getTrophicLevel()` now works with the refuge on mizerReef models. Its
-  numerator used to count prey hidden in refuge while its denominator
-  didn't, so predators in `caribbean_3_model` reached a trophic level of
-  11.9. They now reach 5.0. It still counts algae and detritus as trophic
-  level 0, so herbivores and large invertebrates come out near 1.
+- `getTrophicLevel()` now counts the refuge consistently on mizerReef
+  models. Its numerator used to count prey hidden in refuge while its
+  denominator didn't, so predators in `caribbean_3_model` reached a trophic
+  level of 11.9. They now reach 5.2. Two problems remain. It counts algae
+  and detritus as trophic level 0, so herbivores and large invertebrates
+  come out near 1 instead of 2. And it averages each prey species' trophic
+  level over all its sizes, including those hidden in refuge from blocked
+  predators.
 - `reefEncounter()` uses mizer's `convolve_pred_kernel()` instead of its own
   Fourier transform, so it follows the grid of the model's defaults edition.
 - The bundled `caribbean_3_model` and `caribbean_10_model` are stored
