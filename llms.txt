@@ -42,10 +42,18 @@ install.packages("remotes")
 remotes::install_github("cmbeese/mizerReef")
 ```
 
-Make sure you have the latest versions of
-[mizer](https://github.com/sizespectrum/mizer) and
-[mizerExperimental](https://github.com/sizespectrum/mizerExperimental),
-as MizerReef is designed to work with their most recent releases.
+MizerReef needs the development version of
+[mizer](https://github.com/sizespectrum/mizer) from GitHub (3.4.0.9003
+or later), not the CRAN release, and the latest
+[mizerExperimental](https://github.com/sizespectrum/mizerExperimental).
+`remotes::install_github("cmbeese/mizerReef")` installs them from GitHub
+when yours are older. To install them yourself:
+
+``` r
+
+remotes::install_github("sizespectrum/mizer")
+remotes::install_github("sizespectrum/mizerExperimental")
+```
 
 ## Vignettes and Examples
 
@@ -364,9 +372,12 @@ for details.
   : mizerReef extension classes
 - [`getBiomass(`*`<mizerReefSim>`*`)`](https://cmbeese.github.io/mizerReef/reference/getBiomass.mizerReefSim.md)
   : Get the biomass of species and unstructured components through time
+- [`getEncounterByPrey(`*`<mizerReef>`*`)`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md)
+  : Encounter rate by food source in a mizerReef model
 - [`getDiet(`*`<mizerReef>`*`)`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
-  [`getDiet(`*`<mizerReefSim>`*`)`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
-  : Get the diet composition of a mizerReef model
+  [`getTrophicLevel(`*`<mizerReef>`*`)`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
+  [`getTrophicLevelBySpecies(`*`<mizerReef>`*`)`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
+  : Diet and trophic level of a mizerReef model at one time
 - [`upgrade(`*`<mizerReef>`*`)`](https://cmbeese.github.io/mizerReef/reference/upgrade.mizerReef.md)
   : Upgrade a mizerReef params object to the current layout
 

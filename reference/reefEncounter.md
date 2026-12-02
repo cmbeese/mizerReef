@@ -3,13 +3,17 @@
 Calculates the rate \\E_i(w)\\ at which a predator from group \\i\\ and
 weight \\w\\ encounters food (grams/year). You would not usually call
 this function directly but instead use
-[`getEncounter()`](https://sizespectrum.org/mizer/reference/getEncounter.html),
-which then calls this function.
+[`getEncounter()`](https://sizespectrum.org/mizer/reference/getEncounter.html).
+The model computes its encounter rate with mizer's encounter rate and
+mizerReef's refuge method, not with this function, which
+[`reefRates()`](https://cmbeese.github.io/mizerReef/reference/reefRates.md)
+uses. The two agree unless another extension or a custom rate function
+changes the encounter rate: this function doesn't include such changes.
 
 ## Usage
 
 ``` r
-reefEncounter(params, n, n_pp, n_other, t, vulnerable = NULL, ...)
+reefEncounter(params, n, n_pp, n_other, t = 0, vulnerable = NULL, ...)
 ```
 
 ## Arguments
@@ -99,6 +103,14 @@ If your model contains additional components that you added with
 [`setComponent()`](https://sizespectrum.org/mizer/reference/setComponent.html)
 and for which you specified an `encounter_fun` function then the
 encounters of these components will be included in the returned value.
+As in the model, predators blocked by refuge (`blocked_pred = TRUE`) get
+these encounters evaluated with the prey outside refuge, which matters
+for components whose encounter depends on the fish abundances. The
+external encounter rate (see
+[`mizer::ext_encounter()`](https://sizespectrum.org/mizer/reference/setExtEncounter.html))
+is added too, so for a model without other encounter-changing extensions
+the result equals
+[`getEncounter()`](https://sizespectrum.org/mizer/reference/getEncounter.html).
 
 ## See also
 

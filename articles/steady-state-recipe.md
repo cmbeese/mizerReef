@@ -601,13 +601,13 @@ caribbean_10_model <- reefSteady(params)
 
 &nbsp;
 
-    #> R version 4.6.1 (2026-06-24)
+    #> R version 4.6.2 (2026-10-29)
     #> Platform: x86_64-pc-linux-gnu
-    #> Running under: Ubuntu 24.04.5 LTS
+    #> Running under: Ubuntu 26.04.1 LTS
     #> 
     #> Matrix products: default
     #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-    #> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+    #> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
     #> 
     #> locale:
     #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -622,26 +622,26 @@ caribbean_10_model <- reefSteady(params)
     #> [1] stats     graphics  grDevices utils     datasets  methods   base     
     #> 
     #> other attached packages:
-    #> [1] knitr_1.52              dplyr_1.2.1             ggplot2_4.0.3          
-    #> [4] mizerExperimental_3.3.1 mizerReef_2.0.3.9000    mizer_3.4.0.9000       
+    #> [1] knitr_1.52              dplyr_1.2.1             ggplot2_4.0.4          
+    #> [4] mizerExperimental_3.3.1 mizerReef_2.0.3.9000    mizer_3.4.0.9003       
     #> 
     #> loaded via a namespace (and not attached):
-    #>  [1] plotly_4.12.1       sass_0.4.10         generics_0.1.4     
+    #>  [1] plotly_4.12.1       sass_0.5.0          generics_0.1.4     
     #>  [4] tidyr_1.3.2         stringi_1.8.9       digest_0.6.39      
     #>  [7] magrittr_2.0.5      timechange_0.4.0    evaluate_1.0.5     
-    #> [10] grid_4.6.1          RColorBrewer_1.1-3  fastmap_1.2.0      
+    #> [10] grid_4.6.2          RColorBrewer_1.1-3  fastmap_1.2.0      
     #> [13] plyr_1.8.9          jsonlite_2.0.0      httr_1.4.9         
     #> [16] purrr_1.2.2         viridisLite_0.4.3   scales_1.4.0       
-    #> [19] textshaping_1.0.5   jquerylib_0.1.4     cli_3.6.6          
+    #> [19] textshaping_1.1.0   jquerylib_0.1.4     cli_3.6.6          
     #> [22] rlang_1.3.0         withr_3.0.3         cachem_1.1.0       
-    #> [25] yaml_2.3.12         otel_0.2.0          tools_4.6.1        
+    #> [25] yaml_2.3.12         otel_0.3.0          tools_4.6.2        
     #> [28] reshape2_1.4.5      assertthat_0.2.1    vctrs_0.7.3        
     #> [31] R6_2.6.1            lubridate_1.9.5     lifecycle_1.0.5    
     #> [34] stringr_1.6.0       fs_2.1.0            htmlwidgets_1.6.4  
     #> [37] ragg_1.5.2          pkgconfig_2.0.3     desc_1.4.3         
     #> [40] pkgdown_2.2.1       pillar_1.11.1       bslib_0.12.0       
     #> [43] gtable_0.3.6        glue_1.8.1          data.table_1.18.6.1
-    #> [46] Rcpp_1.1.2          systemfonts_1.3.2   xfun_0.61          
+    #> [46] Rcpp_1.1.2          systemfonts_1.3.4   xfun_0.63          
     #> [49] tibble_3.3.1        tidyselect_1.2.1    farver_2.1.2       
     #> [52] htmltools_0.5.9     labeling_0.4.3      rmarkdown_2.32     
-    #> [55] compiler_4.6.1      S7_0.2.2
+    #> [55] compiler_4.6.2      S7_1.0.0

@@ -6,7 +6,16 @@ units of 1/year) on each prey species by prey size:
 ## Usage
 
 ``` r
-reefPredMort(params, n, n_pp, n_other, t, pred_rate, vulnerable = NULL, ...)
+reefPredMort(
+  params,
+  n,
+  n_pp,
+  n_other,
+  t = 0,
+  pred_rate,
+  vulnerable = NULL,
+  ...
+)
 ```
 
 ## Arguments
@@ -60,8 +69,13 @@ mortality
 \theta\_{ji}.\$\$
 
 You would not usually call this function directly but instead use
-[`getPredMort()`](https://sizespectrum.org/mizer/reference/getPredMort.html),
-which then calls this function.
+[`getPredMort()`](https://sizespectrum.org/mizer/reference/getPredMort.html).
+The model computes its predation mortality with mizer's and mizerReef's
+refuge method, not with this function, which
+[`reefRates()`](https://cmbeese.github.io/mizerReef/reference/reefRates.md)
+uses. The two agree unless another extension or a custom rate function
+changes the predation mortality: this function doesn't include such
+changes.
 
 ## See also
 

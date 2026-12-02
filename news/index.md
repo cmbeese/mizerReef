@@ -2,6 +2,87 @@
 
 ## mizerReef (development version)
 
+### Needs the latest mizer
+
+- mizerReef now needs mizer 3.4.0.9003 or later, from mizer’s GitHub
+  master. That version fixed sizespectrum/mizer#613:
+  [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
+  and
+  [`getTrophicLevel()`](https://sizespectrum.org/mizer/reference/getTrophicLevel.html)
+  split the model’s own encounter rate between food sources with the new
+  generic
+  [`getEncounterByPrey()`](https://sizespectrum.org/mizer/reference/getEncounterByPrey.html).
+  mizerReef’s own
+  [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
+  methods, which worked around
+  [\#613](https://github.com/cmbeese/mizerReef/issues/613), would now
+  apply the refuge a second time, so they have been removed. The refuge
+  now enters through the new
+  [`getEncounterByPrey.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md),
+  which makes the same change as the model’s encounter rate: predators
+  blocked by refuge only encounter prey outside refuge.
+- For a params object,
+  [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html),
+  [`getTrophicLevel()`](https://sizespectrum.org/mizer/reference/getTrophicLevel.html),
+  [`getTrophicLevelBySpecies()`](https://sizespectrum.org/mizer/reference/getTrophicLevelBySpecies.html)
+  and
+  [`getEncounterByPrey()`](https://sizespectrum.org/mizer/reference/getEncounterByPrey.html)
+  take the time as `t`. Given `time_range` instead, they stop with an
+  error, as
+  [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
+  did before. mizer’s own methods would silently ignore it and return
+  the result at `t = 0`, which is wrong when degradation is switched on.
+  The new
+  [`getDiet.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md),
+  [`getTrophicLevel.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
+  and
+  [`getTrophicLevelBySpecies.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
+  methods only check this and then call mizer’s methods.
+  [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
+  still takes `time_range` for a simulation.
+- With mizer master,
+  [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html),
+  [`plotDiet()`](https://sizespectrum.org/mizer/reference/plotDiet.html)
+  and
+  [`getTrophicLevel()`](https://sizespectrum.org/mizer/reference/getTrophicLevel.html)
+  stop with “missing value where TRUE/FALSE needed” if any abundance is
+  NaN, as in a simulation that has blown up. This affects every mizer
+  model, and mizer 3.4.0 didn’t do it.
+  [`getEncounterByPrey()`](https://sizespectrum.org/mizer/reference/getEncounterByPrey.html)
+  still works there.
+- `blocked_pred` must be TRUE or FALSE (or 1 or 0, or the text “TRUE” or
+  “FALSE”) for every species. A missing value used to stop projections
+  with an unhelpful error, and other values such as 2, “yes”, “true” or
+  “1” counted as FALSE. Either now stops every refuge calculation with a
+  message that names the species and the value.
+- [`reefEncounter()`](https://cmbeese.github.io/mizerReef/reference/reefEncounter.md)
+  now equals the model’s encounter rate unless another extension or a
+  custom rate function changes it. It evaluates other components’
+  encounter with the prey outside refuge for blocked predators, passes
+  them `t`, and adds the external encounter rate
+  ([`ext_encounter()`](https://sizespectrum.org/mizer/reference/setExtEncounter.html)).
+  Its `t` defaults to 0, as in
+  [`reefPredMort()`](https://cmbeese.github.io/mizerReef/reference/reefPredMort.md)
+  and mizer’s own rate functions.
+- [`getTrophicLevel()`](https://sizespectrum.org/mizer/reference/getTrophicLevel.html)
+  now counts the refuge consistently on mizerReef models. Its numerator
+  used to count prey hidden in refuge while its denominator didn’t, so
+  predators in `caribbean_3_model` reached a trophic level of 11.9. They
+  now reach 5.2. Two problems remain. It counts algae and detritus as
+  trophic level 0, so herbivores and large invertebrates come out near 1
+  instead of 2. And it averages each prey species’ trophic level over
+  all its sizes, including those hidden in refuge from blocked
+  predators.
+- [`reefEncounter()`](https://cmbeese.github.io/mizerReef/reference/reefEncounter.md)
+  uses mizer’s
+  [`convolve_pred_kernel()`](https://sizespectrum.org/mizer/reference/convolve_pred_kernel.html)
+  instead of its own Fourier transform, so it follows the grid of the
+  model’s defaults edition.
+- The bundled `caribbean_3_model` and `caribbean_10_model` are stored
+  upgraded to the current mizer, which records them as defaults
+  edition 1. Their rates are unchanged. Before, mizer warned that they
+  were created with an earlier version every time they were used.
+
 ### Migration to mizer 3.4 S3 extension architecture
 
 - **S3 extension classes**: `mizerReef` and `mizerReefSim` are now
@@ -53,25 +134,25 @@
 - [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
   and
   [`plotDiet()`](https://sizespectrum.org/mizer/reference/plotDiet.html)
-  now account for predation refuge. mizerReef had no
-  [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
-  method, so mizer’s own computed the diet of predators blocked by
-  refuge (`blocked_pred = TRUE`) from the whole prey population. The
-  model itself only lets them encounter prey outside refuge,
-  `getVulnerable() * n`, so their diets overstated every prey group that
-  uses refuge. In the bundled `caribbean_3_model`, a 500 g predator
-  appeared to get 6.4% of its food from other predators; in the model it
-  gets 0.2%. Only the reported diet was wrong: biomass, growth,
+  now account for predation refuge. mizer computed the diet of predators
+  blocked by refuge (`blocked_pred = TRUE`) from the whole prey
+  population. The model itself only lets them encounter prey outside
+  refuge, `getVulnerable() * n`, so their diets overstated every prey
+  group that uses refuge. In the bundled `caribbean_3_model`, a 500 g
+  predator appeared to get 6.4% of its food from other predators; in the
+  model it gets 0.2%. Only the reported diet was wrong: biomass, growth,
   mortality and projections have always used the refuge. The diet
   figures in the vignettes change accordingly, as does
-  mizerExperimental’s `plotDietX()`.
+  mizerExperimental’s `plotDietX()`. The refuge enters through
+  [`getEncounterByPrey.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md)
+  (see above). With the mizer this version needs,
   [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
   also uses the model’s feeding level at the given algae and detritus
-  biomasses and time. mizer’s own method used the initial algae and
-  detritus at t = 0, which misreported how much satiating consumers,
+  biomasses and time. Earlier versions of mizer used the initial algae
+  and detritus at t = 0, which misreported how much satiating consumers,
   such as herbivores and invertebrates, eat once algae or detritus
-  change. On a simulation it now uses each saved time, which also
-  matters for the refuge when degradation is switched on.
+  change. On a simulation it uses each saved time, which also matters
+  for the refuge when degradation is switched on.
 - mizer’s
   [`scaleModel()`](https://sizespectrum.org/mizer/reference/scaleModel.html)
   now scales a mizerReef model’s algae and detritus parameters, exactly

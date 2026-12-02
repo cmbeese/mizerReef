@@ -1,106 +1,92 @@
-# Get the diet composition of a mizerReef model
+# Diet and trophic level of a mizerReef model at one time
 
-Extends
-[`mizer::getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html)
-so that the diet agrees with what mizerReef does when it projects the
-model. Predators blocked by refuge (`blocked_pred = TRUE`) only
-encounter the prey that are not hidden in refuge, `getVulnerable() * n`.
-mizer's own method does not know about refuge and would compute their
-diet from the whole prey population, overstating how much they eat of
-every group that uses refuge. Because
-[`mizer::plotDiet()`](https://sizespectrum.org/mizer/reference/plotDiet.html)
-calls `getDiet()`, it shows the refuge-aware diet too.
+mizer's
+[`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html),
+[`getTrophicLevel()`](https://sizespectrum.org/mizer/reference/getTrophicLevel.html)
+and
+[`getTrophicLevelBySpecies()`](https://sizespectrum.org/mizer/reference/getTrophicLevelBySpecies.html)
+include the predation refuge on mizerReef models through
+[`getEncounterByPrey.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md).
+These methods only check the time argument and then call mizer's
+methods.
 
 ## Usage
 
 ``` r
 # S3 method for class 'mizerReef'
-getDiet(
-  object,
-  proportion = TRUE,
-  n = initialN(object),
-  n_pp = initialNResource(object),
-  n_other = initialNOther(object),
-  ...,
-  t = 0
+getDiet(object, proportion = TRUE, ...)
+
+# S3 method for class 'mizerReef'
+getTrophicLevel(
+  params,
+  n = initialN(params),
+  n_pp = initialNResource(params),
+  n_other = initialNOther(params),
+  w_R = 1e-10,
+  beta_R = 1000,
+  t = 0,
+  ...
 )
 
-# S3 method for class 'mizerReefSim'
-getDiet(object, proportion = TRUE, time_range, drop = FALSE, ...)
+# S3 method for class 'mizerReef'
+getTrophicLevelBySpecies(
+  params,
+  n = initialN(params),
+  n_pp = initialNResource(params),
+  n_other = initialNOther(params),
+  w_R = 1e-10,
+  beta_R = 1000,
+  t = 0,
+  ...
+)
 ```
 
 ## Arguments
 
-- object:
+- object, params:
 
-  A `mizerReef` params object or a `mizerReefSim` object
+  A `mizerReef` params object.
 
-- proportion:
+- proportion, n, n_pp, n_other, w_R, beta_R, t, ...:
 
-  If `TRUE` (default) the function returns the diet as a proportion of
-  the total consumption rate. If `FALSE` it returns the consumption rate
-  in grams per year.
-
-- n:
-
-  A matrix of species abundances (species x size). Defaults to the
-  initial abundances.
-
-- n_pp:
-
-  A vector of the resource abundance by size. Defaults to the initial
-  resource abundance.
-
-- n_other:
-
-  A list of abundances for other dynamical components, such as algae and
-  detritus. Defaults to the initial values.
-
-- ...:
-
-  Passed on to
-  [`mizer::getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html).
-
-- t:
-
-  For a params object, the time (a single year) at which the refuge and
-  the feeding level are calculated. It matters when refuge degradation
-  is switched on (see
-  [`setDegradation()`](https://cmbeese.github.io/mizerReef/reference/setDegradation.md))
-  or another extension makes rates depend on time. Give it by name. For
-  a `mizerReefSim`, each saved time is used; choose times with
-  `time_range`.
-
-- time_range:
-
-  The range of times for which to return the diet, for a `mizerReefSim`.
-  Defaults to all saved times. For a params object, use `t` instead.
-
-- drop:
-
-  If `TRUE`, dimensions of length 1 are removed from the array returned
-  for a `mizerReefSim`.
+  Passed on to mizer's method. See
+  [`mizer::getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html),
+  [`mizer::getTrophicLevel()`](https://sizespectrum.org/mizer/reference/getTrophicLevel.html)
+  and
+  [`mizer::getTrophicLevelBySpecies()`](https://sizespectrum.org/mizer/reference/getTrophicLevelBySpecies.html).
 
 ## Value
 
-For a params object, an array (predator species x predator size x prey),
-as returned by
-[`mizer::getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html).
-For a `mizerReefSim`, an array with an additional first dimension for
-time.
+As returned by mizer's method.
 
 ## Details
 
-The diet of predators that are not blocked by refuge comes from the
-whole prey population, as in mizer. For every consumer, the part of the
-encounter that is eaten uses the model's feeding level at the given
-abundances, algae and detritus biomasses and time.
+The trophic level is not yet right on reef models, in two ways. mizer
+gives algae and detritus trophic level 0, so herbivores and large
+invertebrates come out near 1 instead of 2. And for predators blocked by
+refuge, it averages each prey species' trophic level over all its sizes,
+including those hidden in refuge.
 
-mizer computes the diet from the feeding kernel itself rather than
-through the model's encounter rate. So changes that other extensions
-make to the encounter rate, such as a temperature effect, are not
-included in the diet (sizespectrum/mizer#613).
+For a params object, give the time as `t`, a single year. It matters
+when refuge degradation is switched on (see
+[`setDegradation()`](https://cmbeese.github.io/mizerReef/reference/setDegradation.md)).
+mizer's methods would take a `time_range` argument into `...` and
+silently return the result at `t = 0`, so these methods stop instead.
+`time_range` selects the saved times of a simulation: use it with
+`getDiet(sim)`.
 
 ## See also
 
-[`getVulnerable()`](https://cmbeese.github.io/mizerReef/reference/getVulnerable.md)
+[`getEncounterByPrey.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md)
+
+## Examples
+
+``` r
+params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
+                         bleach_time = 1, degrade = TRUE)
+# The diet after bleaching
+diet <- getDiet(params, t = 3)
+# Not like this: time_range is for simulations
+try(getDiet(params, time_range = 3))
+#> Error : For a params object, getDiet() takes a single time as `t`. `time_range` selects the saved times of a simulation, as in `getDiet(sim, time_range = 3)`.
+```

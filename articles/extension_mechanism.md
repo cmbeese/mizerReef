@@ -83,26 +83,30 @@ extensions — when a saved object is reloaded in a later session.
 | `projectPredMort.mizerReef()` | Discounts predation mortality from refuge-blocked predators by prey vulnerability |
 | `projectMort.mizerReef()` | Adds senescence mortality on top of the standard mortality |
 | [`getBiomass.mizerReefSim()`](https://cmbeese.github.io/mizerReef/reference/getBiomass.mizerReefSim.md) | Adds algae and detritus biomass to the species biomasses |
-| [`getDiet.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md) | Counts only prey outside refuge in the diet of refuge-blocked predators, and uses the model’s feeding level at the given algae and detritus biomasses and time |
-| [`getDiet.mizerReefSim()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md) | Passes each saved time on to [`getDiet.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md) |
+| [`getEncounterByPrey.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md) | Splits the encounter rate between food sources with the same refuge change as `projectEncounter.mizerReef()`, so that mizer’s [`getDiet()`](https://sizespectrum.org/mizer/reference/getDiet.html), [`plotDiet()`](https://sizespectrum.org/mizer/reference/plotDiet.html) and [`getTrophicLevel()`](https://sizespectrum.org/mizer/reference/getTrophicLevel.html) count only prey outside refuge for refuge-blocked predators |
+| [`getDiet.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md), [`getTrophicLevel.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md), [`getTrophicLevelBySpecies.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md) | Stop when a params object is given `time_range`, which mizer’s methods would silently ignore, and otherwise leave the work to mizer’s methods |
 | [`removeSpecies.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/removeSpecies.mizerReef.md) | Updates the algae/detritus encounter-rate matrices `rho` |
+| [`scaleModel.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/scaleReefModel.md) | Scales the algae and detritus encounter rates `rho` along with their biomasses, so that [`scaleModel()`](https://sizespectrum.org/mizer/reference/scaleModel.html) leaves the rates unchanged |
+| [`findSteadyState.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/reef-steady-methods.md) | Refuses mizer’s Newton solver, which can’t handle the algae and detritus dynamics, and otherwise leaves the work to mizer’s method |
 | [`upgrade.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/upgrade.mizerReef.md) | Migrates objects created with an earlier mizerReef 2.x layout to the current one (automatic; for mizerReef 1.x objects, see [`upgradeReefParams()`](https://cmbeese.github.io/mizerReef/reference/upgradeReefParams.md) instead) |
 | [`steady.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/reef-steady-methods.md) | Runs [`reefSteady()`](https://cmbeese.github.io/mizerReef/reference/reefSteady.md), so the algae and detritus pools are tuned along with the fish sub-model |
 | [`tuneSteadyState.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/reef-steady-methods.md) | The same, under mizer 3.3’s current name for [`steady()`](https://sizespectrum.org/mizer/reference/superseded_steady.html) |
 
 The four `project*()` methods,
 [`getBiomass.mizerReefSim()`](https://cmbeese.github.io/mizerReef/reference/getBiomass.mizerReefSim.md),
-[`getDiet.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
+[`getEncounterByPrey.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md),
+[`getDiet.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md),
+[`getTrophicLevel.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md),
+[`getTrophicLevelBySpecies.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md),
+[`removeSpecies.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/removeSpecies.mizerReef.md),
+[`scaleModel.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/scaleReefModel.md)
 and
-[`removeSpecies.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/removeSpecies.mizerReef.md)
+[`findSteadyState.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/reef-steady-methods.md)
 call [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html), so
 multiple *dispatching* extensions can modify the same rate or generic
 without silently overwriting each other’s contribution — *provided every
-extension involved follows the same convention*. The other four do not
+extension involved follows the same convention*. The other three do not
 chain:
-[`getDiet.mizerReefSim()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
-replaces mizer’s simulation method, because mizer’s does not pass each
-saved time on (sizespectrum/mizer#613);
 [`upgrade.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/upgrade.mizerReef.md)
 only migrates mizerReef’s own data; and
 [`steady.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/reef-steady-methods.md)
@@ -118,12 +122,9 @@ all, and a params object uses one mechanism or the other for a given
 rate, never both. therMizer, for example, is a dispatching extension, so
 on a model set up with both packages its temperature effects and
 mizerReef’s refuge correction combine in one encounter-rate calculation.
-[`getDiet.mizerReefSim()`](https://cmbeese.github.io/mizerReef/reference/getDiet.mizerReef.md)
-replaces mizer’s method instead of chaining to it, because mizer’s
-method does not pass each saved time on. The next two sections look at
-mizerReef’s own rate methods in detail, because they illustrate both the
-easy case (a purely additive modification) and a harder case that needed
-more thought.
+The next two sections look at mizerReef’s own rate methods in detail,
+because they illustrate both the easy case (a purely additive
+modification) and a harder case that needed more thought.
 
 ## Predation refuge: a multiplicative rate modification
 
@@ -176,7 +177,7 @@ fully composable:
 ``` r
 
 projectEncounter.mizerReef <- function(params, n, n_pp, n_other, t = 0, ...) {
-    blocked_pred <- params@species_params$blocked_pred == TRUE
+    blocked_pred <- blocked_predators(params)  # TRUE or FALSE, never NA
     if (!any(blocked_pred)) {
         return(NextMethod())
     }
@@ -205,7 +206,7 @@ every other predator’s row before recomputing:
 
 projectPredMort.mizerReef <- function(params, n, n_pp, n_other, t = 0,
                                       pred_rate, ...) {
-    blocked_pred <- params@species_params$blocked_pred == TRUE
+    blocked_pred <- blocked_predators(params)  # TRUE or FALSE, never NA
     if (!any(blocked_pred)) {
         return(NextMethod())
     }
@@ -237,12 +238,13 @@ base rate function needed.
 The obvious way to recompute with a modified input is to pass an
 override directly to
 [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html),
-e.g. `NextMethod(n = vulnerable * n)`. This looks like it should work —
-R does let you override a single argument this way — but testing
-surfaced a serious problem: once a generic has more than two formal
-arguments, passing an explicit named override to
-[`NextMethod()`](https://rdrr.io/r/base/UseMethod.html) corrupts the
-matching of the *other* arguments. A minimal reproduction:
+e.g. `NextMethod(n = vulnerable * n)`. That works when the caller named
+`n`, but not when they gave it by position.
+[`NextMethod()`](https://rdrr.io/r/base/UseMethod.html) passes on the
+arguments as the caller gave them, so a positional `n` goes on untagged.
+A named override doesn’t replace it: it adds a second, named `n`, and
+the original value moves into the next free argument. A minimal
+reproduction:
 
 ``` r
 
@@ -256,18 +258,49 @@ f.foo <- function(params, n, n_pp, n_other, t = 0, ...) {
 }
 ```
 
-Calling this with a 2×3 matrix `n` and a length-5 vector `n_pp` prints
-the correct `length(n_pp) = 5` for the first call, but
-`length(n_pp) = 6` for the second — `n_pp` has silently been overwritten
-by (part of) the new `n`. This is why the two rate methods above never
-pass an argument to
+Called by position, as `f(p, n, n_pp, n_other)` with a 2×3 matrix `n`
+and a length-5 vector `n_pp`, the first call prints the correct
+`length(n_pp) = 5`, but the second prints `length(n_pp) = 6`: the
+caller’s `n` has silently taken the place of `n_pp`. Called with named
+arguments, `f(p, n = n, n_pp = n_pp, n_other = n_other)`, both print 5.
+A method can’t tell how its caller passed the arguments, so this is why
+the rate methods above never pass an argument to
 [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html). Instead they
 reassign the formal in the local frame (`n <- vulnerable * n`) and then
-call [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html) bare: the
-modified value still propagates down the chain, but because no named
-argument is supplied, the matching of the remaining arguments is left
-intact. Reassigning-then-calling-bare gives you the composability of the
-chain *and* the modified input, with none of the argument-corruption.
+call [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html) bare. A
+bare call passes on the *current* values of the arguments the caller
+gave, by position or by name, so the modified value still propagates
+down the chain and the other arguments keep their places.
+
+The one thing a bare call can’t do is pass an argument the caller left
+out entirely: the next method then uses its own default, and the
+reassignment is lost. A blank positional slot, as in
+`getEncounterByPrey(params, , n_pp)`, still counts as passed, and a bare
+call fills it with the current value. mizer gives the `project*()`
+generics every argument, so this never arises for them. Users call
+[`getEncounterByPrey()`](https://sizespectrum.org/mizer/reference/getEncounterByPrey.html)
+directly and may leave `n` out, so
+[`getEncounterByPrey.mizerReef()`](https://cmbeese.github.io/mizerReef/reference/getEncounterByPrey.mizerReef.md)
+first checks whether the call has a slot for `n`, given or blank. If it
+has, the method reassigns and calls bare as above. If not, it calls
+`NextMethod(n = vulnerable * n)`, which is safe then: without a slot for
+`n`, no later argument can have been given by position either, as it
+would have filled `n`. To find blanks it counts the arguments with
+[`nargs()`](https://rdrr.io/r/base/nargs.html), which includes blanks,
+and subtracts those that
+[`missing()`](https://rdrr.io/r/base/missing.html) says were given. When
+`n` is missing and some argument is blank, the blank may be in `n`’s
+slot or another argument’s, as in `getEncounterByPrey(params, n_pp = )`.
+Only then does the method read the call, with
+[`match.call()`](https://rdrr.io/r/base/match.call.html). That drops
+blanks written in the call itself, so the method marks them first.
+Blanks passed on through a wrapper’s `...`, as in
+`wrapper(params, , n_pp)` with
+`wrapper <- function(params, ...) getEncounterByPrey(params, ...)`,
+[`match.call()`](https://rdrr.io/r/base/match.call.html) keeps as `..1`
+and so on when it fills in the `...`.
+[`sys.call()`](https://rdrr.io/r/base/sys.parent.html) alone would miss
+those: there the call shows `...`, not the blank.
 
 ## Algae and detritus: two unstructured resource components
 
@@ -575,16 +608,16 @@ together:
 2.  **S3 extension classes + S3 dispatch** — `mizerReef` and
     `mizerReefSim` ensure that reef-specific methods
     (`projectEncounter`, `projectFeedingLevel`, `projectPredMort`,
-    `projectMort`, `getBiomass`, `removeSpecies`, `steady`,
-    `tuneSteadyState`, `findSteadyState`) are dispatched automatically,
-    with every method calling
-    [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html) at least
-    once so the standard mizer pipeline, and any other extension package
-    stacked below mizerReef, keeps working. The rate methods all chain
-    through [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html); the
-    steady-state methods instead replace the run wholesale, because
-    reaching a reef steady state means tuning the algae and detritus
-    pools that mizer knows nothing about (see
+    `projectMort`, `getBiomass`, `getEncounterByPrey`, `getDiet`,
+    `getTrophicLevel`, `getTrophicLevelBySpecies`, `removeSpecies`,
+    `scaleModel`, `steady`, `tuneSteadyState`, `findSteadyState`) are
+    dispatched automatically. All but `steady` and `tuneSteadyState`
+    call [`NextMethod()`](https://rdrr.io/r/base/UseMethod.html) at
+    least once, so the standard mizer pipeline, and any other extension
+    package stacked below mizerReef, keeps working. Those two instead
+    replace the run wholesale, because reaching a reef steady state
+    means tuning the algae and detritus pools that mizer knows nothing
+    about (see
     [`?reefSteady`](https://cmbeese.github.io/mizerReef/reference/reefSteady.md)).
     Before mizerReef 2.0.2 those two were not methods at all:
     [`reefSteady()`](https://cmbeese.github.io/mizerReef/reference/reefSteady.md)
