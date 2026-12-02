@@ -40,12 +40,17 @@ blocked_predators <- function(params) {
         return(rep(FALSE, nrow(sp)))
     }
     value <- sp$blocked_pred
-    # TRUE/FALSE, 1/0 or the strings "TRUE"/"FALSE". Any other number is an
-    # error, not TRUE as as.logical() would make it.
-    blocked <- if (is.numeric(value)) {
+    # TRUE/FALSE, 1/0 or exactly the text "TRUE"/"FALSE", which mean what
+    # they did under the old `blocked_pred == TRUE`. Anything else is an
+    # error, rather than changing meaning silently: 2, "true", "T" and "1"
+    # all used to count as FALSE, while as.logical() makes them TRUE or NA.
+    blocked <- if (is.logical(value)) {
+        value
+    } else if (is.numeric(value)) {
         ifelse(value %in% c(0, 1), value == 1, NA)
     } else {
-        as.logical(value)
+        value <- as.character(value)
+        ifelse(value %in% c("TRUE", "FALSE"), value == "TRUE", NA)
     }
     missing_value <- is.na(value)
     invalid <- !missing_value & is.na(blocked)

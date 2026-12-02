@@ -350,6 +350,15 @@ test_that("every refuge calculation stops on a missing blocked_pred", {
     params@species_params$blocked_pred <- ifelse(blocked, 2, 0)
     expect_error(getEncounterByPrey(params),
                  'not TRUE or FALSE for: predators \\("2"\\)\\.$')
+    # Text other than "TRUE"/"FALSE" also used to count as FALSE
+    # (`"true" == TRUE` is FALSE), so it is an error, not a silent change
+    for (value in c("true", "T", "1")) {
+        params@species_params$blocked_pred <- ifelse(blocked, value, "FALSE")
+        expect_error(getEncounterByPrey(params), "not TRUE or FALSE for",
+                     info = value)
+    }
+    params@species_params$blocked_pred <- factor(as.character(blocked))
+    expect_equal(getEncounterByPrey(params), expected)
 
     # Without the column, no predator is blocked
     params@species_params$blocked_pred <- NULL
@@ -393,6 +402,28 @@ test_that("getEncounterByPrey() fills blank positional arguments as mizer does",
     wrapper2 <- function(...) wrapper(...)
     expect_equal(wrapper2(params, , s$n_pp, , 1),
                  getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    # A component that reads the params object, here its initial abundances,
+    # sees the model as it is, whichever way `n` is passed
+    assign("test_initial_n_encounter", function(params, n, n_pp, n_other, t,
+                                                component, ...) {
+        matrix(1e-2 * sum(params@initial_n * params@w), nrow(n), ncol(n))
+    }, envir = .GlobalEnv)
+    withr::defer(rm("test_initial_n_encounter", envir = .GlobalEnv))
+    with_comp <- setComponent(params, "reads_initial_n", initial_value = 1,
+                              dynamics_fun = "constant_dynamics",
+                              encounter_fun = "test_initial_n_encounter")
+    expected <- getEncounter(with_comp, t = 1)
+    calls <- list(
+        omitted = getEncounterByPrey(with_comp, t = 1),
+        blank = getEncounterByPrey(with_comp, , , , 1),
+        wrapper_blank = wrapper(with_comp, , , , 1),
+        given = getEncounterByPrey(with_comp, initialN(with_comp), t = 1)
+    )
+    for (call in names(calls)) {
+        expect_each_equal(rowSums(calls[[call]], dims = 2), expected,
+                          info = call)
+    }
+
     # A positional `n` still gets the refuge
     expect_equal(wrapper(params, s$n, , , 1),
                  getEncounterByPrey(params, n = s$n, t = 1))
@@ -430,6 +461,14 @@ test_that("getEncounterByPrey() and getTrophicLevelBySpecies() on a params objec
                  "getEncounterByPrey\\(\\) takes a single time as `t`")
     expect_error(getTrophicLevelBySpecies(params, time_range = 3),
                  "getTrophicLevelBySpecies\\(\\) takes a single time as `t`")
+    # Only getDiet() has a method for simulations, so only it points there
+    expect_error(getDiet(params, time_range = 3),
+                 "getDiet(sim, time_range = 3)", fixed = TRUE)
+    for (fun in list(getEncounterByPrey, getTrophicLevel,
+                     getTrophicLevelBySpecies)) {
+        expect_error(fun(params, time_range = 3),
+                     "pass that time's `n`, `n_pp` and `n_other` with `t`")
+    }
     # t still reaches mizer's method: by t = 3 the refuge has changed
     expect_false(isTRUE(all.equal(getTrophicLevelBySpecies(params, t = 3),
                                   getTrophicLevelBySpecies(params))))
@@ -521,4 +560,25 @@ test_that("plotDiet() shows the refuge-aware diet", {
 
     sim <- project(params, t_max = 1, progress_bar = FALSE)
     expect_s3_class(plotDiet(sim), "ggplot")
+})
+
+test_that("getEncounterByPrey() makes one pass when nothing is hidden in refuge", {
+    data(caribbean_3_model)
+    params <- caribbean_3_model
+    params@other_params$refuge_params$max_protect <- 0
+    expect_true(any(blocked_predators(params)))
+    expect_true(all(getVulnerable(params) == 1))
+    passes <- 0
+    local_mocked_s3_method("getEncounterByPrey", "MizerParams",
+                           function(params, ...) {
+                               passes <<- passes + 1
+                               mizer_by_prey(params, ...)
+                           })
+    by_prey <- getEncounterByPrey(params)
+    expect_equal(passes, 1)
+    expect_equal(by_prey, mizer_by_prey(params))
+    # With refuge, blocked predators need the second pass
+    passes <- 0
+    getEncounterByPrey(caribbean_3_model)
+    expect_equal(passes, 2)
 })

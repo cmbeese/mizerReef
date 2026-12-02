@@ -18,16 +18,17 @@
   result at `t = 0`, which is wrong when degradation is switched on. The
   new `getDiet.mizerReef()`, `getTrophicLevel.mizerReef()` and
   `getTrophicLevelBySpecies.mizerReef()` methods only check this and then
-  call mizer's methods. `time_range` still selects the saved times of a
+  call mizer's methods. `getDiet()` still takes `time_range` for a
   simulation.
 - With mizer master, `getDiet()`, `plotDiet()` and `getTrophicLevel()` stop
   with "missing value where TRUE/FALSE needed" if any abundance is NaN, as
   in a simulation that has blown up. This affects every mizer model, and
   mizer 3.4.0 didn't do it. `getEncounterByPrey()` still works there.
-- `blocked_pred` must be TRUE or FALSE (or 1 or 0) for every species. A
-  missing value used to stop projections with an unhelpful error, and other
-  values such as 2 or "yes" counted as FALSE. Either now stops every refuge
-  calculation with a message that names the species and the value.
+- `blocked_pred` must be TRUE or FALSE (or 1 or 0, or the text "TRUE" or
+  "FALSE") for every species. A missing value used to stop projections with
+  an unhelpful error, and other values such as 2, "yes", "true" or "1"
+  counted as FALSE. Either now stops every refuge calculation with a
+  message that names the species and the value.
 - `reefEncounter()` now equals the model's encounter rate unless another
   extension or a custom rate function changes it. It evaluates other
   components' encounter with the prey outside refuge for blocked predators,

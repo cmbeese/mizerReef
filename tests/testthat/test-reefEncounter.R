@@ -137,4 +137,17 @@ test_that("reefEncounter() recycles a scalar from a component, as mizer does", {
                                caribbean_3_model@initial_n_other))
     expect_equal(reefEncounter(params, n, n_pp, n_other), getEncounter(params),
                  ignore_attr = TRUE, tolerance = 1e-12)
+
+    # A result of the wrong shape is an error, as in mizer, not reshaped
+    assign("test_wide_encounter", function(params, n, n_pp, n_other, t,
+                                           component, ...) {
+        matrix(1e-3, nrow = nrow(n), ncol = length(params@w_full))
+    }, envir = .GlobalEnv)
+    withr::defer(rm("test_wide_encounter", envir = .GlobalEnv))
+    params <- setComponent(caribbean_3_model, "wide", initial_value = 1,
+                           dynamics_fun = "constant_dynamics",
+                           encounter_fun = "test_wide_encounter")
+    expect_error(getEncounter(params), "non-conformable")
+    expect_error(reefEncounter(params, n, n_pp, params@initial_n_other),
+                 "non-conformable")
 })

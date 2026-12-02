@@ -250,14 +250,16 @@ lost. A blank positional slot, as in `getEncounterByPrey(params, , n_pp)`,
 still counts as passed, and a bare call fills it with the current value.
 mizer gives the `project*()` generics every argument, so this never arises
 for them. Users call `getEncounterByPrey()` directly and may leave `n` out,
-so `getEncounterByPrey.mizerReef()` reassigns and calls bare as above, and
-when `n` is missing it also sets the reduced `n` as the object's initial
-abundance, which the next method uses as its default for `n`. It doesn't
-name `n` in `NextMethod()` instead: that is only safe when the call has no
-slot for `n`, and a method can't reliably tell. A blank passed on through a
-wrapper's `...`, as in `wrapper(params, , n_pp)` with
-`wrapper <- function(params, ...) getEncounterByPrey(params, ...)`, shows up
-in `sys.call()` as `...`, not as a blank.
+so `getEncounterByPrey.mizerReef()` first checks whether the call has a slot
+for `n`, given or blank. If it has, the method reassigns and calls bare as
+above. If not, it calls `NextMethod(n = vulnerable * n)`, which is safe
+then: without a slot for `n`, no later argument can have been given by
+position either, as it would have filled `n`. To find blanks it counts the
+arguments with `nargs()`, which includes blanks, and subtracts those that
+`missing()` says were given. `sys.call()` would miss a blank passed on
+through a wrapper's `...`, as in `wrapper(params, , n_pp)` with
+`wrapper <- function(params, ...) getEncounterByPrey(params, ...)`: there
+the call shows `...`, not the blank.
 
 # Algae and detritus: two unstructured resource components
 

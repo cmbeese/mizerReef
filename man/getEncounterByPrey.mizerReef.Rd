@@ -42,7 +42,8 @@ the encounter rate is split between food sources the way mizerReef
 computes it when it projects the model. Predators blocked by refuge
 (\code{blocked_pred = TRUE}) only encounter the prey that are not hidden in
 refuge, \code{getVulnerable() * n}, as in the model's encounter rate. Summed
-over food sources, the result equals \code{\link[mizer:getEncounter]{getEncounter()}}.
+over food sources, the result equals \code{\link[mizer:getEncounter]{getEncounter()}}, unless another
+extension or a custom rate function changes the encounter rate.
 }
 \details{
 You would not usually call this function yourself. mizer's
