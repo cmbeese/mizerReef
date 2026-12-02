@@ -38,6 +38,16 @@
 
 ## Bug fixes
 
+- `getDetritusProduction()` no longer counts senescence deaths in a model
+  without senescence mortality (`include_sen_mort = FALSE`). The model's
+  mortality left senescence out, but detritus production still received
+  `sen_decomp` times the deaths the senescence formula would cause. On
+  `caribbean_3_model` with senescence switched off, the decomposition input
+  was 15.1 g/year instead of the 1.6 g/year from external deaths alone.
+  `tuneUR()` sets the external detritus flux to balance production, so it
+  compensated for the extra input, and detritus dynamics received it during
+  projections. Both bundled models have senescence switched on, so they are
+  unaffected.
 - `getDiet()` and `plotDiet()` now account for predation refuge. mizerReef
   had no `getDiet()` method, so mizer's own computed the diet of predators
   blocked by refuge (`blocked_pred = TRUE`) from the whole prey population.

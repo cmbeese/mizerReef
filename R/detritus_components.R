@@ -310,7 +310,9 @@ plotDetritusConsumption <- function(params) {
 #'
 #'  \eqn{p_{D.d}} comes from the biomass of fish that die, combining two
 #'  mortality sources that each decompose to detritus at their own rate:
-#'  senescence mortality (see [getSenMort()]) and external mortality, i.e.
+#'  senescence mortality (see [getSenMort()]; counted only when the model
+#'  has it, `include_sen_mort = TRUE` in [newReefParams()]) and external
+#'  mortality, i.e.
 #'  local deaths that lead directly to detritus as well as deaths due to
 #'  predation by species that are not explicitly modelled, for example
 #'  transient predators, mammals, or sea birds. Only a proportion of each
@@ -361,8 +363,13 @@ getDetritusProduction <- function(params, n = params@initial_n,
 
     # Decomposition of dead organisms
     ex_mort <- sum((params@mu_b * n) %*% (params@w * params@dw))
-    sen_mort <- getSenMort(params)
-    sen_mort <- sum((sen_mort * n) %*% (params@w * params@dw))
+    # Senescence deaths only exist when the model has senescence mortality,
+    # as in projectMort.mizerReef()
+    if (isTRUE(params@other_params$include_sen_mort)) {
+        sen_mort <- sum((getSenMort(params) * n) %*% (params@w * params@dw))
+    } else {
+        sen_mort <- 0
+    }
 
     # Get proportions of decomposition
     sen_decomp <- params@other_params$detritus$sen_decomp
