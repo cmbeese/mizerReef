@@ -19,17 +19,29 @@
 # the standard result and the correction pick up any lower extension's
 # contribution, and full composability is preserved.
 #
-# NB: the reassign-then-bare-NextMethod() pattern is essential. An earlier
-# version instead passed a named override, e.g. NextMethod(n = vulnerable * n);
-# this silently corrupts the matching of the *other* arguments once a generic
-# has more than two formals (confirmed by testing dim(n_pp) coming out wrong),
-# so NextMethod() must only ever be called bare.
+# NB: the reassign-then-bare-NextMethod() pattern is essential. NextMethod()
+# passes on the arguments the caller gave, untagged if they were given by
+# position, and a named override such as NextMethod(n = vulnerable * n) does
+# not replace a positional `n`: it adds a second one, so the original binds
+# to the next free argument (confirmed by testing dim(n_pp) coming out wrong)
+# or ends up in `...`. mizer calls the project*() generics with every
+# argument, so the methods here only ever call NextMethod() bare.
+#
+# The one exception is an argument the caller left out entirely, which a
+# bare NextMethod() doesn't pass on at all. A blank positional slot, as in
+# f(params, , n_pp), does count as passed: a bare call fills it with the
+# current value. getEncounterByPrey.mizerReef(), a generic that users call
+# directly, names `n` only when the call has no slot for it: `n` not given
+# and either no blank argument, counted with nargs(), which also sees blanks
+# passed on through a wrapper's `...`, or only blanks that are other
+# arguments', as in f(params, n_pp = ), which has_n_slot() reads from the
+# call. No positional argument can clash with it then.
 # ============================================================================
 
 #' @method projectEncounter mizerReef
 #' @export
 projectEncounter.mizerReef <- function(params, n, n_pp, n_other, t = 0, ...) {
-    blocked_pred <- params@species_params$blocked_pred == TRUE
+    blocked_pred <- blocked_predators(params)
     if (!any(blocked_pred)) {
         return(NextMethod())
     }
@@ -65,7 +77,7 @@ projectFeedingLevel.mizerReef <- function(params, n, n_pp, n_other, t = 0,
 #' @export
 projectPredMort.mizerReef <- function(params, n, n_pp, n_other, t = 0,
                                       pred_rate, ...) {
-    blocked_pred <- params@species_params$blocked_pred == TRUE
+    blocked_pred <- blocked_predators(params)
     if (!any(blocked_pred)) {
         return(NextMethod())
     }
@@ -499,8 +511,11 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #'
 #' Calculates the rate \eqn{E_i(w)} at which a predator from group \eqn{i} and
 #' weight \eqn{w} encounters food (grams/year). You would not usually call this
-#' function directly but instead use [getEncounter()], which then calls this
-#' function.
+#' function directly but instead use [getEncounter()]. The model computes its
+#' encounter rate with mizer's encounter rate and mizerReef's refuge method,
+#' not with this function, which [reefRates()] uses. The two agree unless
+#' another extension or a custom rate function changes the encounter rate:
+#' this function doesn't include such changes.
 #'
 #' @section Predation encounter:
 #'
@@ -549,6 +564,12 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #' If your model contains additional components that you added with
 #' [setComponent()] and for which you specified an `encounter_fun` function then
 #' the encounters of these components will be included in the returned value.
+#' As in the model, predators blocked by refuge (`blocked_pred = TRUE`) get
+#' these encounters evaluated with the prey outside refuge, which matters for
+#' components whose encounter depends on the fish abundances. The external
+#' encounter rate (see [mizer::ext_encounter()]) is added too, so for a model
+#' without other encounter-changing extensions the result equals
+#' [getEncounter()].
 #'
 #' @inheritParams reefRates
 #' @param vulnerable A two dimensional array (prey species x prey size) with
@@ -560,7 +581,7 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #' @export
 #' @concept refugeRates
 #' @family mizer rate functions
-reefEncounter <- function(params, n, n_pp, n_other, t,
+reefEncounter <- function(params, n, n_pp, n_other, t = 0,
                           vulnerable = NULL, ...) {
     # Lazily compute default vulnerability to avoid '...' in default args
     if (is.null(vulnerable)) {
@@ -583,8 +604,9 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
     enc <- matrix(0, no_sp, no_w)
 
     # Find indices of predator species impacted by refuge
-    blocked_pred <- which(params@species_params$blocked_pred == TRUE)
-    good_pred <- which(params@species_params$blocked_pred == FALSE)
+    blocked <- blocked_predators(params)
+    blocked_pred <- which(blocked)
+    good_pred <- which(!blocked)
 
     # Calculate n_vulnerable, number at each size vulnerable to being
     # encountered
@@ -653,20 +675,10 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
         # except the feeding kernel phi_i(w_p/w).
         prey <- sweep(prey, 2, params@w_full * params@dw_full, "*")
         # Eq (3.4) is then a convolution integral in terms of prey[w_p]
-        # and phi[w_p/w]. We approximate the integral by the trapezoidal
-        # method. Using the convolution theorem we can evaluate the resulting
-        # sum via fast fourier transform.
-        # mvfft() does a Fourier transform of each column of its argument, but
-        # we need the Fourier transforms of each row, so we need to apply
-        # mvfft() to the transposed matrices and then transpose again at
-        # the end.
-        avail_energy <- Re(base::t(mvfft(
-            base::t(params@ft_pred_kernel_e) *
-                mvfft(base::t(prey)),
-            inverse = TRUE
-        ))) / length(params@w_full)
-        # Only keep the bit for fish sizes
-        avail_energy <- avail_energy[, idx_sp, drop = FALSE]
+        # and phi[w_p/w]. mizer's convolve_pred_kernel() evaluates it by
+        # fast Fourier transform on the grid of the model's defaults
+        # edition, and returns the values at fish sizes only.
+        avail_energy <- convolve_pred_kernel(params, prey)
         # Due to numerical errors we might get negative or very small entries
         # that should be 0
         avail_energy[avail_energy < 1e-18] <- 0
@@ -681,14 +693,7 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
         # except the feeding kernel phi_i(w_p/w).
         v_prey <- sweep(v_prey, 2, params@w_full * params@dw_full, "*")
 
-        v_avail_energy <- Re(base::t(mvfft(
-            base::t(params@ft_pred_kernel_e) *
-                mvfft(base::t(v_prey)),
-            inverse = TRUE
-        ))) / length(params@w_full)
-
-        # Only keep the bit for fish sizes
-        v_avail_energy <- v_avail_energy[, idx_sp, drop = FALSE]
+        v_avail_energy <- convolve_pred_kernel(params, v_prey)
         # Due to numerical errors we might get negative or very small entries
         # that should be 0
         v_avail_energy[v_avail_energy < 1e-18] <- 0
@@ -699,20 +704,32 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
         encounter <- enc
     }
 
-    # Add contributions from other components
+    # Add contributions from other components, with the same arguments mizer
+    # gives them, `t` included. As in the model (projectEncounter.mizerReef()),
+    # blocked predators get each one evaluated with the prey outside refuge.
+    # That matters for components whose encounter depends on `n`.
     for (i in seq_along(params@other_encounter)) {
-        encounter <- encounter +
-            do.call(
-                params@other_encounter[[i]],
-                list(
-                    params = params,
-                    n = n, n_pp = n_pp, n_other = n_other,
-                    component = names(params@other_encounter)[[i]], ...
-                )
-            )
+        args <- list(
+            params = params, n_pp = n_pp, n_other = n_other, t = t,
+            component = names(params@other_encounter)[[i]], ...
+        )
+        other <- do.call(params@other_encounter[[i]], c(list(n = n), args))
+        if (length(blocked_pred) > 0) {
+            other_vul <- do.call(params@other_encounter[[i]],
+                                 c(list(n = n_vul), args))
+            # mizer adds each result to the encounter (`encounter + other`),
+            # which recycles a scalar and stops on a wrong shape. Do the
+            # same before picking rows.
+            zero <- array(0, dim = dim(encounter))
+            other <- zero + other
+            other_vul <- zero + other_vul
+            other[blocked_pred, ] <- other_vul[blocked_pred, ]
+        }
+        encounter <- encounter + other
     }
 
-    return(encounter)
+    # mizer's encounter rate includes the external encounter too
+    return(encounter + params@ext_encounter)
 }
 
 #' Reef feeding level
@@ -750,8 +767,12 @@ reefFeedingLevel <- function(params, n, n_pp, n_other, t, encounter, ...) {
 #' \deqn{\mu_{p.i}(w_p) = \sum_j {\tt pred\_rate}_j(w_p)\, V_{ji}(w_p)\, \theta_{ji}.}{
 #'   \mu_{p.i}(w_p) = \sum_j pred_rate_j(w_p) V_{ji}(w_p) \theta_{ji}.}
 #'
-#' You would not usually call this function directly but instead
-#' use [getPredMort()], which then calls this function.
+#' You would not usually call this function directly but instead use
+#' [getPredMort()]. The model computes its predation mortality with mizer's
+#' and mizerReef's refuge method, not with this function, which [reefRates()]
+#' uses. The two agree unless another extension or a custom rate function
+#' changes the predation mortality: this function doesn't include such
+#' changes.
 #'
 #' @inheritParams reefRates
 #' @param vulnerable Array (species x size) with the proportion of individuals
@@ -764,7 +785,7 @@ reefFeedingLevel <- function(params, n, n_pp, n_other, t, encounter, ...) {
 #' @family mizer rate functions
 #' @concept refugeRates
 #' @export
-reefPredMort <- function(params, n, n_pp, n_other, t, pred_rate,
+reefPredMort <- function(params, n, n_pp, n_other, t = 0, pred_rate,
                          vulnerable = NULL, ...) {
     # Lazily compute default vulnerability
     if (is.null(vulnerable)) {
@@ -785,8 +806,9 @@ reefPredMort <- function(params, n, n_pp, n_other, t, pred_rate,
     int <- params@interaction
 
     # Find indices of predator species whose foraging is hindered by refuge
-    blocked_pred <- which(params@species_params$blocked_pred == TRUE)
-    good_pred <- which(params@species_params$blocked_pred == FALSE)
+    blocked <- blocked_predators(params)
+    blocked_pred <- which(blocked)
+    good_pred <- which(!blocked)
 
     # Create list of vulnerabilities for each predator
     vul <- vector("list", no_sp)

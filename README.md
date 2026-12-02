@@ -32,7 +32,12 @@ remotes::install_github("cmbeese/mizerReef")
 
 ```
 
-Make sure you have the latest versions of [mizer](https://github.com/sizespectrum/mizer) and [mizerExperimental](https://github.com/sizespectrum/mizerExperimental), as MizerReef is designed to work with their most recent releases.
+MizerReef needs the development version of [mizer](https://github.com/sizespectrum/mizer) from GitHub (3.4.0.9003 or later), not the CRAN release, and the latest [mizerExperimental](https://github.com/sizespectrum/mizerExperimental). `remotes::install_github("cmbeese/mizerReef")` installs them from GitHub when yours are older. To install them yourself:
+
+```r
+remotes::install_github("sizespectrum/mizer")
+remotes::install_github("sizespectrum/mizerExperimental")
+```
 
 ## Vignettes and Examples
 

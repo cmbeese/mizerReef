@@ -3,7 +3,9 @@
 S3method(findSteadyState,mizerReef)
 S3method(getBiomass,mizerReefSim)
 S3method(getDiet,mizerReef)
-S3method(getDiet,mizerReefSim)
+S3method(getEncounterByPrey,mizerReef)
+S3method(getTrophicLevel,mizerReef)
+S3method(getTrophicLevelBySpecies,mizerReef)
 S3method(projectEncounter,mizerReef)
 S3method(projectFeedingLevel,mizerReef)
 S3method(projectMort,mizerReef)
@@ -121,8 +123,5 @@ importFrom(plotly,ggplotly)
 importFrom(plyr,aaply)
 importFrom(reshape2,melt)
 importFrom(scales,rescale)
-importFrom(stats,
-  complete.cases,
-  mvfft
-)
+importFrom(stats,complete.cases)
 importFrom(utils,data)

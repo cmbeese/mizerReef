@@ -295,138 +295,209 @@ getEGrowthTime <- function(object, n, n_pp, n_other,
 }
 
 
-#' Get the diet composition of a mizerReef model
+#' Encounter rate by food source in a mizerReef model
 #'
-#' Extends [mizer::getDiet()] so that the diet agrees with what mizerReef
-#' does when it projects the model. Predators blocked by refuge
+#' Extends [mizer::getEncounterByPrey()] with the predation refuge, so that
+#' the encounter rate is split between food sources the way mizerReef
+#' computes it when it projects the model. Predators blocked by refuge
 #' (`blocked_pred = TRUE`) only encounter the prey that are not hidden in
-#' refuge, `getVulnerable() * n`. mizer's own method does not know about
-#' refuge and would compute their diet from the whole prey population,
-#' overstating how much they eat of every group that uses refuge. Because
-#' [mizer::plotDiet()] calls `getDiet()`, it shows the refuge-aware diet too.
+#' refuge, `getVulnerable() * n`, as in the model's encounter rate. Summed
+#' over food sources, the result equals [getEncounter()], unless another
+#' extension or a custom rate function changes the encounter rate.
 #'
-#' The diet of predators that are not blocked by refuge comes from the whole
-#' prey population, as in mizer. For every consumer, the part of the
-#' encounter that is eaten uses the model's feeding level at the given
-#' abundances, algae and detritus biomasses and time.
+#' You would not usually call this function yourself. mizer's
+#' [getDiet()], [plotDiet()] and [getTrophicLevel()] use it to work out how
+#' much each food source contributes, so with this method their diets
+#' include the refuge: blocked predators eat only prey outside refuge.
 #'
-#' mizer computes the diet from the feeding kernel itself rather than
-#' through the model's encounter rate. So changes that other extensions make
-#' to the encounter rate, such as a temperature effect, are not included in
-#' the diet (sizespectrum/mizer#613).
+#' Predators that are not blocked by refuge encounter the whole prey
+#' population, as in mizer. For blocked predators, every food source is
+#' evaluated with the prey outside refuge, including other components
+#' whose encounter depends on the fish abundances, as in the model.
 #'
-#' @param object A `mizerReef` params object or a `mizerReefSim` object
-#' @param proportion If `TRUE` (default) the function returns the diet as a
-#'   proportion of the total consumption rate. If `FALSE` it returns the
-#'   consumption rate in grams per year.
+#' @param params A `mizerReef` params object.
 #' @param n A matrix of species abundances (species x size). Defaults to the
 #'   initial abundances.
 #' @param n_pp A vector of the resource abundance by size. Defaults to the
 #'   initial resource abundance.
 #' @param n_other A list of abundances for other dynamical components, such
 #'   as algae and detritus. Defaults to the initial values.
-#' @param t For a params object, the time (a single year) at which the refuge
-#'   and the feeding level are calculated. It matters when refuge degradation
-#'   is switched on (see [setDegradation()]) or another extension makes rates
-#'   depend on time. Give it by name. For a `mizerReefSim`, each saved time is
-#'   used; choose times with `time_range`.
-#' @param time_range The range of times for which to return the diet, for a
-#'   `mizerReefSim`. Defaults to all saved times. For a params object, use
-#'   `t` instead.
-#' @param drop If `TRUE`, dimensions of length 1 are removed from the array
-#'   returned for a `mizerReefSim`.
-#' @param ... Passed on to [mizer::getDiet()].
+#' @param t The time (a single year) at which the refuge is calculated. It
+#'   matters when refuge degradation is switched on (see [setDegradation()]).
+#'   Give the time as `t`: a `time_range` argument is an error, as in
+#'   [getDiet.mizerReef()], rather than being ignored.
+#' @param ... Passed on to [mizer::getEncounterByPrey()].
 #'
-#' @return For a params object, an array (predator species x predator size x
-#'   prey), as returned by [mizer::getDiet()]. For a `mizerReefSim`, an array
-#'   with an additional first dimension for time.
+#' @return An array (predator species x predator size x food source), as
+#'   returned by [mizer::getEncounterByPrey()].
 #'
-#' @seealso [getVulnerable()]
+#' @seealso [getVulnerable()], [mizer::getDiet()]
+#' @method getEncounterByPrey mizerReef
+#' @export
+#' @examples
+#' params <- caribbean_3_model
+#' by_prey <- getEncounterByPrey(params)
+#' # Summed over food sources, this is the model's encounter rate
+#' all.equal(rowSums(by_prey, dims = 2), unclass(getEncounter(params)),
+#'           check.attributes = FALSE)
+#' # getDiet() uses it, so the diet includes the refuge
+#' diet <- getDiet(params)
+#' diet["predators", 100, ]
+getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
+                                         n_pp = initialNResource(params),
+                                         n_other = initialNOther(params),
+                                         t = 0, ...) {
+    stop_on_time_range("getEncounterByPrey", ...names())
+    # How `n` reaches the next method depends on the call (see below), so
+    # look at it before any argument is changed: missing() isn't reliable
+    # after that. nargs() counts arguments left blank, also when they come
+    # through a wrapper's `...`; missing() counts them as not given.
+    n_given <- !missing(n)
+    n_blank <- nargs() - ...length() -
+        sum(!missing(params), n_given, !missing(n_pp), !missing(n_other),
+            !missing(t))
+    # Whether the call has a slot for `n`, given or blank. A blank may also
+    # be another argument's, as in getEncounterByPrey(params, n_pp = ), so
+    # then read the call.
+    n_slot <- n_given ||
+        (n_blank > 0 && has_n_slot(sys.call(), sys.function(), parent.frame()))
+    assert_that(is.number(t))
+    # Upgrade an object saved with an older mizerReef before reading its
+    # refuge data. mizer's getDiet() has done this already, but users can
+    # call this generic directly. NextMethod() passes on the upgraded object.
+    params <- validParams(params)
+    blocked_pred <- blocked_predators(params)
+    if (!any(blocked_pred)) {
+        return(NextMethod())
+    }
+
+    vulnerable <- reefVulnerable(params, n, n_pp, n_other, t,
+        new_rd = reefDegrade(params, n, n_pp, n_other, t, ...)
+    )
+    # Nothing hidden in refuge: the second pass below would repeat the first
+    if (isTRUE(all(vulnerable == 1))) {
+        return(NextMethod())
+    }
+
+    # The same refuge change as projectEncounter.mizerReef(): blocked
+    # predators take every food source from the prey outside refuge.
+    # A bare NextMethod() passes on every argument slot of the call, given
+    # or left blank, with its current value here, so reassigning `n` reaches
+    # the next method. But users call this generic, unlike the project*()
+    # ones, and may leave `n` out entirely. A bare call then doesn't pass `n`
+    # at all, so name it. That is safe only when the call has no slot for
+    # `n`, given or blank: naming it would otherwise move the positional
+    # arguments after it (see the note at the top of reef-project_methods.R).
+    # Without a slot for `n`, no argument after it can have been given by
+    # position, as it would have filled `n`.
+    by_prey <- NextMethod()
+    if (n_slot) {
+        n <- vulnerable * n
+        by_prey_vul <- NextMethod()
+    } else {
+        by_prey_vul <- NextMethod(n = vulnerable * n)
+    }
+    by_prey[blocked_pred, , ] <- by_prey_vul[blocked_pred, , , drop = FALSE]
+    by_prey
+}
+
+#' Diet and trophic level of a mizerReef model at one time
+#'
+#' mizer's [getDiet()], [getTrophicLevel()] and [getTrophicLevelBySpecies()]
+#' include the predation refuge on mizerReef models through
+#' [getEncounterByPrey.mizerReef()]. These methods only check the time
+#' argument and then call mizer's methods.
+#'
+#' The trophic level is not yet right on reef models, in two ways. mizer
+#' gives algae and detritus trophic level 0, so herbivores and large
+#' invertebrates come out near 1 instead of 2. And for predators blocked by
+#' refuge, it averages each prey species' trophic level over all its sizes,
+#' including those hidden in refuge.
+#'
+#' For a params object, give the time as `t`, a single year. It matters when
+#' refuge degradation is switched on (see [setDegradation()]). mizer's methods
+#' would take a `time_range` argument into `...` and silently return the
+#' result at `t = 0`, so these methods stop instead. `time_range` selects the
+#' saved times of a simulation: use it with `getDiet(sim)`.
+#'
+#' @param object,params A `mizerReef` params object.
+#' @param proportion,n,n_pp,n_other,w_R,beta_R,t,... Passed on to mizer's
+#'   method. See [mizer::getDiet()], [mizer::getTrophicLevel()] and
+#'   [mizer::getTrophicLevelBySpecies()].
+#'
+#' @return As returned by mizer's method.
+#'
+#' @seealso [getEncounterByPrey.mizerReef()]
 #' @method getDiet mizerReef
 #' @export
-getDiet.mizerReef <- function(object, proportion = TRUE,
-                              n = initialN(object),
-                              n_pp = initialNResource(object),
-                              n_other = initialNOther(object),
-                              ..., t = 0) {
-    if ("time_range" %in% ...names()) {
-        stop("For a params object, getDiet() takes a single time as `t`. ",
-             "`time_range` selects the times of a simulation.", call. = FALSE)
-    }
-    assert_that(is.number(t))
-    params <- validParams(object)
-    # mizer's method multiplies the encounter by (1 - feeding level), but
-    # computes that feeding level from the initial algae and detritus at
-    # t = 0. So pass it a copy without satiation, which makes the factor 1,
-    # and apply the model's own feeding level below. The model is unchanged.
-    # This relies on the feeding level being 0 when intake_max is Inf, as it
-    # is for mizer's and mizerReef's feeding level.
-    feeding_level <- getFeedingLevel(params, n = n, n_pp = n_pp,
-                                     n_other = n_other, time_range = t)
-    object <- params
-    object@intake_max[] <- Inf
-
-    # Name the arguments. NextMethod() ignores a new value for an argument
-    # the caller left out, and naming only some of them shifts positional
-    # arguments (see the note in reef-project_methods.R). With these named,
-    # copies of the caller's positional arguments are still passed on, but
-    # only bind to further arguments the next method has before `...`.
-    # mizer's own method has none.
-    diet <- NextMethod(proportion = FALSE, n = n, n_pp = n_pp,
-                       n_other = n_other, t = t)
-
-    # Blocked predators only encounter the prey outside refuge. As in
-    # projectEncounter.mizerReef(), their whole diet, including any other
-    # components, comes from those prey.
-    blocked <- params@species_params$blocked_pred %in% TRUE
-    if (any(blocked)) {
-        vulnerable <- getVulnerable(params, n = n, n_pp = n_pp,
-                                    n_other = n_other, time_range = t)
-        if (any(vulnerable < 1, na.rm = TRUE)) {
-            n_vul <- vulnerable * n
-            # mizer's method zeroes the diet of predator sizes where n is 0,
-            # so keep sizes that refuge hides completely just above zero. As
-            # prey they then contribute a negligible amount, where the model
-            # has none.
-            hidden <- which(n > 0 & n_vul == 0)
-            n_vul[hidden] <- pmax(n[hidden] * 1e-20, .Machine$double.xmin)
-            diet_vul <- NextMethod(proportion = FALSE, n = n_vul,
-                                   n_pp = n_pp, n_other = n_other, t = t)
-            diet[blocked, , ] <- diet_vul[blocked, , , drop = FALSE]
-        }
-    }
-
-    diet <- sweep(diet, c(1, 2), 1 - feeding_level, "*")
-    if (proportion) {
-        total <- rowSums(diet, dims = 2)
-        diet <- sweep(diet, c(1, 2), total, "/")
-        diet[is.nan(diet)] <- 0
-    }
-    diet
+#' @examples
+#' params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
+#'                          bleach_time = 1, degrade = TRUE)
+#' # The diet after bleaching
+#' diet <- getDiet(params, t = 3)
+#' # Not like this: time_range is for simulations
+#' try(getDiet(params, time_range = 3))
+getDiet.mizerReef <- function(object, proportion = TRUE, ...) {
+    stop_on_time_range("getDiet", ...names())
+    NextMethod()
 }
 
 #' @rdname getDiet.mizerReef
-#' @method getDiet mizerReefSim
+#' @method getTrophicLevel mizerReef
 #' @export
-getDiet.mizerReefSim <- function(object, proportion = TRUE, time_range,
-                                 drop = FALSE, ...) {
-    # mizer's MizerSim method does not pass each saved time on, which the
-    # refuge and the feeding level need (sizespectrum/mizer#613). If mizer
-    # passed it, this method could call NextMethod() instead.
-    sim <- object
-    if (missing(time_range)) {
-        time_range <- dimnames(sim@n)$time
+getTrophicLevel.mizerReef <- function(params, n = initialN(params),
+                                      n_pp = initialNResource(params),
+                                      n_other = initialNOther(params),
+                                      w_R = 1e-10, beta_R = 1000, t = 0, ...) {
+    stop_on_time_range("getTrophicLevel", ...names())
+    NextMethod()
+}
+
+#' @rdname getDiet.mizerReef
+#' @method getTrophicLevelBySpecies mizerReef
+#' @export
+getTrophicLevelBySpecies.mizerReef <- function(params, n = initialN(params),
+                                               n_pp = initialNResource(params),
+                                               n_other = initialNOther(params),
+                                               w_R = 1e-10, beta_R = 1000,
+                                               t = 0, ...) {
+    # mizer's method doesn't pass `...` on to getTrophicLevel(), so the
+    # check there would not see `time_range`
+    stop_on_time_range("getTrophicLevelBySpecies", ...names())
+    NextMethod()
+}
+
+# For the methods above. A bare NextMethod() after this passes every argument
+# on exactly as the caller gave it.
+stop_on_time_range <- function(fun, dot_names) {
+    if (!("time_range" %in% dot_names)) {
+        return(invisible())
     }
-    time_elements <- mizer::get_time_elements(sim, time_range)
-    diet_time <- plyr::aaply(which(time_elements), 1, function(i) {
-        n <- array(sim@n[i, , ], dim = dim(sim@n)[2:3])
-        dimnames(n) <- dimnames(sim@n)[2:3]
-        n_other <- sim@n_other[i, ]
-        names(n_other) <- dimnames(sim@n_other)$component
-        getDiet(sim@params, proportion = proportion, n = n,
-                n_pp = sim@n_pp[i, ], n_other = n_other,
-                t = as.numeric(dimnames(sim@n)$time[[i]]), ...)
-    }, .drop = FALSE)
-    names(dimnames(diet_time))[[1]] <- "time"
-    diet_time[, , , , drop = drop]
+    # Only getDiet() has a method for simulations in mizer
+    hint <- if (fun == "getDiet") {
+        paste("`time_range` selects the saved times of a simulation, as in",
+              "`getDiet(sim, time_range = 3)`.")
+    } else {
+        paste("For a saved time of a simulation, pass that time's `n`,",
+              "`n_pp` and `n_other` with `t`.")
+    }
+    stop("For a params object, ", fun, "() takes a single time as `t`. ",
+         hint, call. = FALSE)
+}
+
+# For getEncounterByPrey.mizerReef(), when `n` is missing and some argument
+# is blank: does the call `call` to the method `fun` have a slot for `n`,
+# as in f(params, , n_pp) or f(params, n = ), or is the blank another
+# argument's, as in f(params, n_pp = )? nargs() can't tell. match.call()
+# drops blanks written in the call itself, so mark them first. It keeps
+# blanks passed on through a wrapper's `...` (as `..1` and so on) when it
+# fills in the `...` from `env`, the frame that called the generic.
+has_n_slot <- function(call, fun, env) {
+    args <- as.list(call)
+    for (i in seq_along(args)[-1]) {
+        if (identical(args[[i]], quote(expr = ))) {
+            args[[i]] <- quote(blank)
+        }
+    }
+    "n" %in% names(match.call(fun, as.call(args), envir = env))
 }

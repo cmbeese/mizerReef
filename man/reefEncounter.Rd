@@ -4,7 +4,7 @@
 \alias{reefEncounter}
 \title{Get encounter rate needed to project a mizerReef model}
 \usage{
-reefEncounter(params, n, n_pp, n_other, t, vulnerable = NULL, ...)
+reefEncounter(params, n, n_pp, n_other, t = 0, vulnerable = NULL, ...)
 }
 \arguments{
 \item{params}{A \link[mizer:MizerParams]{MizerParams} object}
@@ -32,8 +32,11 @@ the encounter rates.
 \description{
 Calculates the rate \eqn{E_i(w)} at which a predator from group \eqn{i} and
 weight \eqn{w} encounters food (grams/year). You would not usually call this
-function directly but instead use \code{\link[mizer:getEncounter]{getEncounter()}}, which then calls this
-function.
+function directly but instead use \code{\link[mizer:getEncounter]{getEncounter()}}. The model computes its
+encounter rate with mizer's encounter rate and mizerReef's refuge method,
+not with this function, which \code{\link[=reefRates]{reefRates()}} uses. The two agree unless
+another extension or a custom rate function changes the encounter rate:
+this function doesn't include such changes.
 }
 \section{Predation encounter}{
 
@@ -84,6 +87,12 @@ species. These values should not be used, as they are meaningless.
 If your model contains additional components that you added with
 \code{\link[mizer:setComponent]{setComponent()}} and for which you specified an \code{encounter_fun} function then
 the encounters of these components will be included in the returned value.
+As in the model, predators blocked by refuge (\code{blocked_pred = TRUE}) get
+these encounters evaluated with the prey outside refuge, which matters for
+components whose encounter depends on the fish abundances. The external
+encounter rate (see \code{\link[mizer:ext_encounter]{mizer::ext_encounter()}}) is added too, so for a model
+without other encounter-changing extensions the result equals
+\code{\link[mizer:getEncounter]{getEncounter()}}.
 }
 
 \seealso{

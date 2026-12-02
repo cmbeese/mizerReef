@@ -2,77 +2,71 @@
 % Please edit documentation in R/reef-rates.R
 \name{getDiet.mizerReef}
 \alias{getDiet.mizerReef}
-\alias{getDiet.mizerReefSim}
-\title{Get the diet composition of a mizerReef model}
+\alias{getTrophicLevel.mizerReef}
+\alias{getTrophicLevelBySpecies.mizerReef}
+\title{Diet and trophic level of a mizerReef model at one time}
 \usage{
-\method{getDiet}{mizerReef}(
-  object,
-  proportion = TRUE,
-  n = initialN(object),
-  n_pp = initialNResource(object),
-  n_other = initialNOther(object),
-  ...,
-  t = 0
+\method{getDiet}{mizerReef}(object, proportion = TRUE, ...)
+
+\method{getTrophicLevel}{mizerReef}(
+  params,
+  n = initialN(params),
+  n_pp = initialNResource(params),
+  n_other = initialNOther(params),
+  w_R = 1e-10,
+  beta_R = 1000,
+  t = 0,
+  ...
 )
 
-\method{getDiet}{mizerReefSim}(object, proportion = TRUE, time_range, drop = FALSE, ...)
+\method{getTrophicLevelBySpecies}{mizerReef}(
+  params,
+  n = initialN(params),
+  n_pp = initialNResource(params),
+  n_other = initialNOther(params),
+  w_R = 1e-10,
+  beta_R = 1000,
+  t = 0,
+  ...
+)
 }
 \arguments{
-\item{object}{A \code{mizerReef} params object or a \code{mizerReefSim} object}
+\item{object, params}{A \code{mizerReef} params object.}
 
-\item{proportion}{If \code{TRUE} (default) the function returns the diet as a
-proportion of the total consumption rate. If \code{FALSE} it returns the
-consumption rate in grams per year.}
-
-\item{n}{A matrix of species abundances (species x size). Defaults to the
-initial abundances.}
-
-\item{n_pp}{A vector of the resource abundance by size. Defaults to the
-initial resource abundance.}
-
-\item{n_other}{A list of abundances for other dynamical components, such
-as algae and detritus. Defaults to the initial values.}
-
-\item{...}{Passed on to \code{\link[mizer:getDiet]{mizer::getDiet()}}.}
-
-\item{t}{For a params object, the time (a single year) at which the refuge
-and the feeding level are calculated. It matters when refuge degradation
-is switched on (see \code{\link[=setDegradation]{setDegradation()}}) or another extension makes rates
-depend on time. Give it by name. For a \code{mizerReefSim}, each saved time is
-used; choose times with \code{time_range}.}
-
-\item{time_range}{The range of times for which to return the diet, for a
-\code{mizerReefSim}. Defaults to all saved times. For a params object, use
-\code{t} instead.}
-
-\item{drop}{If \code{TRUE}, dimensions of length 1 are removed from the array
-returned for a \code{mizerReefSim}.}
+\item{proportion, n, n_pp, n_other, w_R, beta_R, t, ...}{Passed on to mizer's
+method. See \code{\link[mizer:getDiet]{mizer::getDiet()}}, \code{\link[mizer:getTrophicLevel]{mizer::getTrophicLevel()}} and
+\code{\link[mizer:getTrophicLevelBySpecies]{mizer::getTrophicLevelBySpecies()}}.}
 }
 \value{
-For a params object, an array (predator species x predator size x
-prey), as returned by \code{\link[mizer:getDiet]{mizer::getDiet()}}. For a \code{mizerReefSim}, an array
-with an additional first dimension for time.
+As returned by mizer's method.
 }
 \description{
-Extends \code{\link[mizer:getDiet]{mizer::getDiet()}} so that the diet agrees with what mizerReef
-does when it projects the model. Predators blocked by refuge
-(\code{blocked_pred = TRUE}) only encounter the prey that are not hidden in
-refuge, \code{getVulnerable() * n}. mizer's own method does not know about
-refuge and would compute their diet from the whole prey population,
-overstating how much they eat of every group that uses refuge. Because
-\code{\link[mizer:plotDiet]{mizer::plotDiet()}} calls \code{getDiet()}, it shows the refuge-aware diet too.
+mizer's \code{\link[mizer:getDiet]{getDiet()}}, \code{\link[mizer:getTrophicLevel]{getTrophicLevel()}} and \code{\link[mizer:getTrophicLevelBySpecies]{getTrophicLevelBySpecies()}}
+include the predation refuge on mizerReef models through
+\code{\link[=getEncounterByPrey.mizerReef]{getEncounterByPrey.mizerReef()}}. These methods only check the time
+argument and then call mizer's methods.
 }
 \details{
-The diet of predators that are not blocked by refuge comes from the whole
-prey population, as in mizer. For every consumer, the part of the
-encounter that is eaten uses the model's feeding level at the given
-abundances, algae and detritus biomasses and time.
+The trophic level is not yet right on reef models, in two ways. mizer
+gives algae and detritus trophic level 0, so herbivores and large
+invertebrates come out near 1 instead of 2. And for predators blocked by
+refuge, it averages each prey species' trophic level over all its sizes,
+including those hidden in refuge.
 
-mizer computes the diet from the feeding kernel itself rather than
-through the model's encounter rate. So changes that other extensions make
-to the encounter rate, such as a temperature effect, are not included in
-the diet (sizespectrum/mizer#613).
+For a params object, give the time as \code{t}, a single year. It matters when
+refuge degradation is switched on (see \code{\link[=setDegradation]{setDegradation()}}). mizer's methods
+would take a \code{time_range} argument into \code{...} and silently return the
+result at \code{t = 0}, so these methods stop instead. \code{time_range} selects the
+saved times of a simulation: use it with \code{getDiet(sim)}.
+}
+\examples{
+params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
+                         bleach_time = 1, degrade = TRUE)
+# The diet after bleaching
+diet <- getDiet(params, t = 3)
+# Not like this: time_range is for simulations
+try(getDiet(params, time_range = 3))
 }
 \seealso{
-\code{\link[=getVulnerable]{getVulnerable()}}
+\code{\link[=getEncounterByPrey.mizerReef]{getEncounterByPrey.mizerReef()}}
 }

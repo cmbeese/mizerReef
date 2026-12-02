@@ -16,7 +16,7 @@
 #' @importFrom assertthat assert_that is.flag is.number
 #' @importFrom lifecycle deprecated
 #' @importFrom dplyr %>% mutate left_join
-#' @importFrom stats mvfft complete.cases
+#' @importFrom stats complete.cases
 #' @md
 #' @keywords internal
 "_PACKAGE"

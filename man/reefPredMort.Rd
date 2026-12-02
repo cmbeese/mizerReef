@@ -4,7 +4,16 @@
 \alias{reefPredMort}
 \title{Get total predation mortality rate needed to project mizer reef model}
 \usage{
-reefPredMort(params, n, n_pp, n_other, t, pred_rate, vulnerable = NULL, ...)
+reefPredMort(
+  params,
+  n,
+  n_pp,
+  n_other,
+  t = 0,
+  pred_rate,
+  vulnerable = NULL,
+  ...
+)
 }
 \arguments{
 \item{params}{A \link[mizer:MizerParams]{MizerParams} object}
@@ -40,8 +49,12 @@ of 1/year) on each prey species by prey size:
 \deqn{\mu_{p.i}(w_p) = \sum_j {\tt pred\_rate}_j(w_p)\, V_{ji}(w_p)\, \theta_{ji}.}{
   \mu_{p.i}(w_p) = \sum_j pred_rate_j(w_p) V_{ji}(w_p) \theta_{ji}.}
 
-You would not usually call this function directly but instead
-use \code{\link[mizer:getPredMort]{getPredMort()}}, which then calls this function.
+You would not usually call this function directly but instead use
+\code{\link[mizer:getPredMort]{getPredMort()}}. The model computes its predation mortality with mizer's
+and mizerReef's refuge method, not with this function, which \code{\link[=reefRates]{reefRates()}}
+uses. The two agree unless another extension or a custom rate function
+changes the predation mortality: this function doesn't include such
+changes.
 }
 \seealso{
 Other mizer rate functions:
