@@ -108,7 +108,9 @@ test_that("getEncounterByPrey() passes components' encounter functions nothing e
         positional_n = getEncounterByPrey(params, s$n),
         positional_all = getEncounterByPrey(params, s$n, s$n_pp, s$n_other, 0),
         mixed = getEncounterByPrey(params, s$n, n_other = s$n_other),
-        named_later = getEncounterByPrey(params, n_pp = s$n_pp, t = 0)
+        named_later = getEncounterByPrey(params, n_pp = s$n_pp, t = 0),
+        blank_n = getEncounterByPrey(params, , s$n_pp, s$n_other, 0),
+        blank_all = getEncounterByPrey(params, , , , 0)
     )
     for (call in names(calls)) {
         expect_each_equal(rowSums(calls[[call]], dims = 2), expected,
@@ -330,11 +332,76 @@ test_that("every refuge calculation stops on a missing blocked_pred", {
     expect_error(reefPredMort(params, s$n, s$n_pp, s$n_other, t = 0,
                               pred_rate = pred_rate), msg)
 
+    # 1/0 and "TRUE"/"FALSE" work. Anything else names the species and value.
+    params <- caribbean_3_model
+    expected <- getEncounterByPrey(params)
+    blocked <- params@species_params$blocked_pred
+    params@species_params$blocked_pred <- as.numeric(blocked)
+    expect_equal(getEncounterByPrey(params), expected)
+    params@species_params$blocked_pred <- as.character(blocked)
+    expect_equal(getEncounterByPrey(params), expected)
+    params@species_params$blocked_pred <- ifelse(blocked, "yes", "no")
+    expect_error(getEncounterByPrey(params),
+                 'not TRUE or FALSE for: predators \\("yes"\\)')
+    expect_error(getEncounter(params), "not TRUE or FALSE")
+    # as.logical(2) would be TRUE, and `2 == TRUE` was FALSE
+    params@species_params$blocked_pred <- ifelse(blocked, 2, 0)
+    expect_error(getEncounterByPrey(params),
+                 'not TRUE or FALSE for: predators \\("2"\\)\\.$')
+
     # Without the column, no predator is blocked
     params@species_params$blocked_pred <- NULL
     expect_identical(blocked_predators(params),
                      rep(FALSE, nrow(params@species_params)))
     expect_equal(getEncounterByPrey(params), mizer_by_prey(params))
+})
+
+test_that("getEncounterByPrey() fills blank positional arguments as mizer does", {
+    data(caribbean_3_model, rubble_scale)
+    params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
+                             bleach_time = 1, degrade = TRUE)
+    sim <- project(params, t_max = 2, t_save = 1, progress_bar = FALSE)
+    s <- sim_state(sim, 3)
+    expect_false(isTRUE(all.equal(s$n_pp, initialNResource(params))))
+    with_n_pp <- getEncounterByPrey(params, n_pp = s$n_pp)
+    expect_equal(getEncounterByPrey(params, , s$n_pp), with_n_pp)
+    expect_each_equal(rowSums(with_n_pp, dims = 2),
+                      getEncounter(params, n_pp = s$n_pp))
+    # The refuge changes at t = 1, so a lost t would show
+    at_t1 <- getEncounterByPrey(params, t = 1)
+    expect_false(isTRUE(all.equal(at_t1, getEncounterByPrey(params))))
+    expect_equal(getEncounterByPrey(params, , , , 1), at_t1)
+    expect_equal(getEncounterByPrey(params, , s$n_pp, , 1),
+                 getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    expect_equal(getEncounterByPrey(n_pp = s$n_pp, params, , , 1),
+                 getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+
+    # Through an extension above with a bare NextMethod()
+    getEncounterByPrey.testBlankExt <- function(params, ...) NextMethod()
+    ext <- params
+    class(ext) <- c("testBlankExt", class(params))
+    expect_equal(getEncounterByPrey(ext, , s$n_pp, , 1),
+                 getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+})
+
+test_that("getDiet() and getTrophicLevel() on a params object take the time as t", {
+    data(caribbean_3_model, rubble_scale)
+    params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
+                             bleach_time = 1, degrade = TRUE)
+    # mizer's methods would silently return t = 0
+    expect_error(getDiet(params, time_range = 3), "single time as `t`")
+    expect_error(getTrophicLevel(params, time_range = 3), "single time as `t`")
+    # t still reaches mizer's methods: by t = 3 the refuge has changed
+    expect_false(isTRUE(all.equal(getDiet(params, t = 3), getDiet(params))))
+    expect_false(isTRUE(all.equal(getTrophicLevel(params, t = 3),
+                                  getTrophicLevel(params))))
+    expect_equal(getTrophicLevel(params, initialN(params),
+                                 initialNResource(params),
+                                 initialNOther(params), t = 3),
+                 getTrophicLevel(params, t = 3))
+    # A simulation still takes time_range
+    sim <- project(params, t_max = 2, t_save = 1, progress_bar = FALSE)
+    expect_equal(dim(getDiet(sim, time_range = c(1, 2)))[1], 2)
 })
 
 test_that("getEncounterByPrey() asks for a single time", {

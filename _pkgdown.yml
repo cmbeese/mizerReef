@@ -123,6 +123,7 @@ reference:
     - mizerReef-class
     - getBiomass.mizerReefSim
     - getEncounterByPrey.mizerReef
+    - getDiet.mizerReef
     - upgrade.mizerReef
 - title: Deprecated
 - contents:

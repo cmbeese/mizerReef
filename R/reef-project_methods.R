@@ -27,10 +27,12 @@
 # or ends up in `...`. mizer calls the project*() generics with every
 # argument, so the methods here only ever call NextMethod() bare.
 #
-# The one exception is an argument the caller left out, which a bare
-# NextMethod() doesn't pass on at all. getEncounterByPrey.mizerReef(), a
-# generic that users call directly, names `n` only in that case; no
-# positional argument can clash with it then.
+# The one exception is an argument the caller left out entirely, which a
+# bare NextMethod() doesn't pass on at all. A blank positional slot, as in
+# f(params, , n_pp), does count as passed: a bare call fills it with the
+# current value. getEncounterByPrey.mizerReef(), a generic that users call
+# directly, names `n` only when the call has no slot for it; no positional
+# argument can clash with it then.
 # ============================================================================
 
 #' @method projectEncounter mizerReef
@@ -506,9 +508,11 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #'
 #' Calculates the rate \eqn{E_i(w)} at which a predator from group \eqn{i} and
 #' weight \eqn{w} encounters food (grams/year). You would not usually call this
-#' function directly but instead use [getEncounter()], which gives the same
-#' result: the model computes it with mizer's encounter rate and mizerReef's
-#' refuge method, not with this function. [reefRates()] uses this function.
+#' function directly but instead use [getEncounter()]. The model computes its
+#' encounter rate with mizer's encounter rate and mizerReef's refuge method,
+#' not with this function, which [reefRates()] uses. The two agree unless
+#' another extension or a custom rate function changes the encounter rate:
+#' this function doesn't include such changes.
 #'
 #' @section Predation encounter:
 #'
@@ -560,8 +564,9 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #' As in the model, predators blocked by refuge (`blocked_pred = TRUE`) get
 #' these encounters evaluated with the prey outside refuge, which matters for
 #' components whose encounter depends on the fish abundances. The external
-#' encounter rate (see [mizer::ext_encounter()]) is added too, so the result
-#' equals [getEncounter()].
+#' encounter rate (see [mizer::ext_encounter()]) is added too, so for a model
+#' without other encounter-changing extensions the result equals
+#' [getEncounter()].
 #'
 #' @inheritParams reefRates
 #' @param vulnerable A two dimensional array (prey species x prey size) with
@@ -573,7 +578,7 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #' @export
 #' @concept refugeRates
 #' @family mizer rate functions
-reefEncounter <- function(params, n, n_pp, n_other, t,
+reefEncounter <- function(params, n, n_pp, n_other, t = 0,
                           vulnerable = NULL, ...) {
     # Lazily compute default vulnerability to avoid '...' in default args
     if (is.null(vulnerable)) {
@@ -754,9 +759,11 @@ reefFeedingLevel <- function(params, n, n_pp, n_other, t, encounter, ...) {
 #'   \mu_{p.i}(w_p) = \sum_j pred_rate_j(w_p) V_{ji}(w_p) \theta_{ji}.}
 #'
 #' You would not usually call this function directly but instead use
-#' [getPredMort()], which gives the same result: the model computes it with
-#' mizer's predation mortality and mizerReef's refuge method, not with this
-#' function. [reefRates()] uses this function.
+#' [getPredMort()]. The model computes its predation mortality with mizer's
+#' and mizerReef's refuge method, not with this function, which [reefRates()]
+#' uses. The two agree unless another extension or a custom rate function
+#' changes the predation mortality: this function doesn't include such
+#' changes.
 #'
 #' @inheritParams reefRates
 #' @param vulnerable Array (species x size) with the proportion of individuals
@@ -769,7 +776,7 @@ reefFeedingLevel <- function(params, n, n_pp, n_other, t, encounter, ...) {
 #' @family mizer rate functions
 #' @concept refugeRates
 #' @export
-reefPredMort <- function(params, n, n_pp, n_other, t, pred_rate,
+reefPredMort <- function(params, n, n_pp, n_other, t = 0, pred_rate,
                          vulnerable = NULL, ...) {
     # Lazily compute default vulnerability
     if (is.null(vulnerable)) {

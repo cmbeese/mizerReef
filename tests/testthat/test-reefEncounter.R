@@ -99,3 +99,20 @@ test_that("reefEncounter() equals getEncounter() with components that use n and 
                      tolerance = 1e-12, info = paste("t =", t))
     }
 })
+
+test_that("reefEncounter() and reefPredMort() default to t = 0, as mizer's rate functions do", {
+    data(caribbean_3_model)
+    params <- caribbean_3_model
+    n <- params@initial_n
+    n_pp <- params@initial_n_pp
+    n_other <- params@initial_n_other
+    at_t0 <- reefEncounter(params, n, n_pp, n_other, t = 0)
+    expect_equal(reefEncounter(params, n, n_pp, n_other), at_t0)
+    vulnerable <- reefVulnerable(params, n, n_pp, n_other, t = 0)
+    expect_equal(reefEncounter(params, n, n_pp, n_other,
+                               vulnerable = vulnerable), at_t0)
+    pred_rate <- getPredRate(params)
+    expect_equal(reefPredMort(params, n, n_pp, n_other, pred_rate = pred_rate),
+                 reefPredMort(params, n, n_pp, n_other, t = 0,
+                              pred_rate = pred_rate))
+})

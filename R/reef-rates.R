@@ -344,8 +344,9 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
                                          n_pp = initialNResource(params),
                                          n_other = initialNOther(params),
                                          t = 0, ...) {
-    # Checked before `n` is changed below
-    n_given <- !missing(n)
+    # Whether the call has a slot for `n`: given, or left blank by position
+    # as in getEncounterByPrey(params, , n_pp). Checked before `n` changes.
+    n_slot <- !missing(n) || has_blank_argument(sys.call())
     assert_that(is.number(t))
     # Upgrade an object saved with an older mizerReef before reading its
     # refuge data. mizer's getDiet() has done this already, but users can
@@ -362,16 +363,18 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
 
     # The same refuge change as projectEncounter.mizerReef(): blocked
     # predators take every food source from the prey outside refuge.
-    # A bare NextMethod() passes on the arguments the caller gave, with
-    # their current values here, and the next method fills in the others
-    # with the same defaults as this one. But users call this generic, unlike
-    # the project*() ones, and may leave `n` out. A bare call would then not
-    # pass the reduced `n` at all, so name it, and only it: no positional
-    # argument can clash with it, as one would have filled `n`. Naming an
-    # argument the caller did give would leave a copy of it in the next
-    # method's `...` (see the note at the top of reef-project_methods.R).
+    # A bare NextMethod() passes on every argument slot of the call, given
+    # or left blank, with its current value here, and the next method fills
+    # in the others with the same defaults as this one. But users call this
+    # generic, unlike the project*() ones, and may leave `n` out entirely. A
+    # bare call would then not pass the reduced `n` at all, so name it, and
+    # only it. That is safe only without a slot for `n`: then no later
+    # argument can have been given by position either, as it would have
+    # filled `n`. Naming an argument that has a slot, given or blank, would
+    # move the positional arguments after it (see the note at the top of
+    # reef-project_methods.R).
     by_prey <- NextMethod()
-    if (n_given) {
+    if (n_slot) {
         n <- vulnerable * n
         by_prey_vul <- NextMethod()
     } else {
@@ -379,4 +382,58 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
     }
     by_prey[blocked_pred, , ] <- by_prey_vul[blocked_pred, , , drop = FALSE]
     by_prey
+}
+
+#' Diet and trophic level of a mizerReef model at one time
+#'
+#' mizer's [getDiet()] and [getTrophicLevel()] include the predation refuge
+#' on mizerReef models through [getEncounterByPrey.mizerReef()]. These
+#' methods only check the time argument and then call mizer's methods.
+#'
+#' For a params object, give the time as `t`, a single year. It matters when
+#' refuge degradation is switched on (see [setDegradation()]). mizer's methods
+#' would take a `time_range` argument into `...` and silently return the
+#' result at `t = 0`, so these methods stop instead. `time_range` selects the
+#' saved times of a simulation: use it with `getDiet(sim)`.
+#'
+#' @param object,params A `mizerReef` params object.
+#' @param proportion,n,n_pp,n_other,w_R,beta_R,t,... Passed on to mizer's
+#'   method. See [mizer::getDiet()] and [mizer::getTrophicLevel()].
+#'
+#' @return As returned by [mizer::getDiet()] or [mizer::getTrophicLevel()].
+#'
+#' @seealso [getEncounterByPrey.mizerReef()]
+#' @method getDiet mizerReef
+#' @export
+#' @examples
+#' params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
+#'                          bleach_time = 1, degrade = TRUE)
+#' # The diet after bleaching
+#' diet <- getDiet(params, t = 3)
+#' # Not like this: time_range is for simulations
+#' try(getDiet(params, time_range = 3))
+getDiet.mizerReef <- function(object, proportion = TRUE, ...) {
+    stop_on_time_range("getDiet", ...names())
+    NextMethod()
+}
+
+#' @rdname getDiet.mizerReef
+#' @method getTrophicLevel mizerReef
+#' @export
+getTrophicLevel.mizerReef <- function(params, n = initialN(params),
+                                      n_pp = initialNResource(params),
+                                      n_other = initialNOther(params),
+                                      w_R = 1e-10, beta_R = 1000, t = 0, ...) {
+    stop_on_time_range("getTrophicLevel", ...names())
+    NextMethod()
+}
+
+# For the methods above. A bare NextMethod() after this passes every argument
+# on exactly as the caller gave it.
+stop_on_time_range <- function(fun, dot_names) {
+    if ("time_range" %in% dot_names) {
+        stop("For a params object, ", fun, "() takes a single time as `t`. ",
+             "`time_range` selects the saved times of a simulation.",
+             call. = FALSE)
+    }
 }
