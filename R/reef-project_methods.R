@@ -31,8 +31,10 @@
 # bare NextMethod() doesn't pass on at all. A blank positional slot, as in
 # f(params, , n_pp), does count as passed: a bare call fills it with the
 # current value. getEncounterByPrey.mizerReef(), a generic that users call
-# directly, names `n` only when the call has no slot for it; no positional
-# argument can clash with it then.
+# directly, still never names `n`: whether the call has a slot for it can't
+# be told reliably (a blank passed on through a wrapper's `...` shows up in
+# sys.call() as `...`). When `n` is missing it sets `params@initial_n` too,
+# which the next method uses as the default if `n` was left out entirely.
 # ============================================================================
 
 #' @method projectEncounter mizerReef
@@ -714,6 +716,10 @@ reefEncounter <- function(params, n, n_pp, n_other, t = 0,
         if (length(blocked_pred) > 0) {
             other_vul <- do.call(params@other_encounter[[i]],
                                  c(list(n = n_vul), args))
+            # mizer recycles a component's result, a scalar say, over the
+            # species x size matrix. Do the same before picking rows.
+            other <- array(other, dim = dim(encounter))
+            other_vul <- array(other_vul, dim = dim(encounter))
             other[blocked_pred, ] <- other_vul[blocked_pred, ]
         }
         encounter <- encounter + other

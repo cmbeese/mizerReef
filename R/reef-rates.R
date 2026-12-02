@@ -323,6 +323,8 @@ getEGrowthTime <- function(object, n, n_pp, n_other,
 #'   as algae and detritus. Defaults to the initial values.
 #' @param t The time (a single year) at which the refuge is calculated. It
 #'   matters when refuge degradation is switched on (see [setDegradation()]).
+#'   Give the time as `t`: a `time_range` argument is an error, as in
+#'   [getDiet.mizerReef()], rather than being ignored.
 #' @param ... Passed on to [mizer::getEncounterByPrey()].
 #'
 #' @return An array (predator species x predator size x food source), as
@@ -344,9 +346,9 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
                                          n_pp = initialNResource(params),
                                          n_other = initialNOther(params),
                                          t = 0, ...) {
-    # Whether the call has a slot for `n`: given, or left blank by position
-    # as in getEncounterByPrey(params, , n_pp). Checked before `n` changes.
-    n_slot <- !missing(n) || has_blank_argument(sys.call())
+    stop_on_time_range("getEncounterByPrey", ...names())
+    # Before `n` is changed below, after which missing() isn't reliable
+    n_given <- !missing(n)
     assert_that(is.number(t))
     # Upgrade an object saved with an older mizerReef before reading its
     # refuge data. mizer's getDiet() has done this already, but users can
@@ -364,31 +366,39 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
     # The same refuge change as projectEncounter.mizerReef(): blocked
     # predators take every food source from the prey outside refuge.
     # A bare NextMethod() passes on every argument slot of the call, given
-    # or left blank, with its current value here, and the next method fills
-    # in the others with the same defaults as this one. But users call this
-    # generic, unlike the project*() ones, and may leave `n` out entirely. A
-    # bare call would then not pass the reduced `n` at all, so name it, and
-    # only it. That is safe only without a slot for `n`: then no later
-    # argument can have been given by position either, as it would have
-    # filled `n`. Naming an argument that has a slot, given or blank, would
-    # move the positional arguments after it (see the note at the top of
-    # reef-project_methods.R).
+    # or left blank, with its current value here, so reassigning `n` reaches
+    # the next method. But users call this generic, unlike the project*()
+    # ones, and may leave `n` out entirely. A bare call then doesn't pass `n`
+    # at all, and the next method uses its default, `initialN(params)`, so
+    # when `n` is missing make that the reduced `n` too. (A given `n` always
+    # has a slot, and may be NaN, which mizer's validParams() rejects in
+    # `initial_n`.) Naming `n` in NextMethod() instead would move any
+    # positional arguments after it, and whether the call has a slot for `n`
+    # can't be told reliably from inside a method: a blank passed on through
+    # a wrapper's `...` looks like no argument at all (see the note at the
+    # top of reef-project_methods.R).
     by_prey <- NextMethod()
-    if (n_slot) {
-        n <- vulnerable * n
-        by_prey_vul <- NextMethod()
-    } else {
-        by_prey_vul <- NextMethod(n = vulnerable * n)
+    n <- vulnerable * n
+    if (!n_given) {
+        params@initial_n[] <- n
     }
+    by_prey_vul <- NextMethod()
     by_prey[blocked_pred, , ] <- by_prey_vul[blocked_pred, , , drop = FALSE]
     by_prey
 }
 
 #' Diet and trophic level of a mizerReef model at one time
 #'
-#' mizer's [getDiet()] and [getTrophicLevel()] include the predation refuge
-#' on mizerReef models through [getEncounterByPrey.mizerReef()]. These
-#' methods only check the time argument and then call mizer's methods.
+#' mizer's [getDiet()], [getTrophicLevel()] and [getTrophicLevelBySpecies()]
+#' include the predation refuge on mizerReef models through
+#' [getEncounterByPrey.mizerReef()]. These methods only check the time
+#' argument and then call mizer's methods.
+#'
+#' The trophic level is not yet right on reef models, in two ways. mizer
+#' gives algae and detritus trophic level 0, so herbivores and large
+#' invertebrates come out near 1 instead of 2. And for predators blocked by
+#' refuge, it averages each prey species' trophic level over all its sizes,
+#' including those hidden in refuge.
 #'
 #' For a params object, give the time as `t`, a single year. It matters when
 #' refuge degradation is switched on (see [setDegradation()]). mizer's methods
@@ -398,9 +408,10 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
 #'
 #' @param object,params A `mizerReef` params object.
 #' @param proportion,n,n_pp,n_other,w_R,beta_R,t,... Passed on to mizer's
-#'   method. See [mizer::getDiet()] and [mizer::getTrophicLevel()].
+#'   method. See [mizer::getDiet()], [mizer::getTrophicLevel()] and
+#'   [mizer::getTrophicLevelBySpecies()].
 #'
-#' @return As returned by [mizer::getDiet()] or [mizer::getTrophicLevel()].
+#' @return As returned by mizer's method.
 #'
 #' @seealso [getEncounterByPrey.mizerReef()]
 #' @method getDiet mizerReef
@@ -425,6 +436,20 @@ getTrophicLevel.mizerReef <- function(params, n = initialN(params),
                                       n_other = initialNOther(params),
                                       w_R = 1e-10, beta_R = 1000, t = 0, ...) {
     stop_on_time_range("getTrophicLevel", ...names())
+    NextMethod()
+}
+
+#' @rdname getDiet.mizerReef
+#' @method getTrophicLevelBySpecies mizerReef
+#' @export
+getTrophicLevelBySpecies.mizerReef <- function(params, n = initialN(params),
+                                               n_pp = initialNResource(params),
+                                               n_other = initialNOther(params),
+                                               w_R = 1e-10, beta_R = 1000,
+                                               t = 0, ...) {
+    # mizer's method doesn't pass `...` on to getTrophicLevel(), so the
+    # check there would not see `time_range`
+    stop_on_time_range("getTrophicLevelBySpecies", ...names())
     NextMethod()
 }
 

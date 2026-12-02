@@ -1,6 +1,8 @@
-# mizerReef has no getDiet() method: mizer's getDiet() splits the encounter
-# rate between food sources with getEncounterByPrey(), and mizerReef's method
-# for that adds the refuge. mizer's own method ignores the refuge.
+# The refuge enters the diet through getEncounterByPrey.mizerReef(): mizer's
+# getDiet() splits the encounter rate between food sources with
+# getEncounterByPrey(), and mizer's own method for that ignores the refuge.
+# getDiet.mizerReef() and the trophic-level methods only check the time
+# argument before calling mizer's methods.
 mizer_by_prey <- utils::getS3method("getEncounterByPrey", "MizerParams")
 
 # The model state at one saved time of a simulation
@@ -382,6 +384,20 @@ test_that("getEncounterByPrey() fills blank positional arguments as mizer does",
     class(ext) <- c("testBlankExt", class(params))
     expect_equal(getEncounterByPrey(ext, , s$n_pp, , 1),
                  getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+
+    # Through a wrapper's `...`, where the call shows `...`, not the blanks
+    wrapper <- function(params, ...) getEncounterByPrey(params, ...)
+    expect_equal(wrapper(params, , s$n_pp, , 1),
+                 getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    expect_equal(wrapper(params, , n_pp = s$n_pp), with_n_pp)
+    wrapper2 <- function(...) wrapper(...)
+    expect_equal(wrapper2(params, , s$n_pp, , 1),
+                 getEncounterByPrey(params, n_pp = s$n_pp, t = 1))
+    # A positional `n` still gets the refuge
+    expect_equal(wrapper(params, s$n, , , 1),
+                 getEncounterByPrey(params, n = s$n, t = 1))
+    expect_false(isTRUE(all.equal(wrapper(params, s$n, , , 1),
+                                  mizer_by_prey(params, n = s$n, t = 1))))
 })
 
 test_that("getDiet() and getTrophicLevel() on a params object take the time as t", {
@@ -402,6 +418,25 @@ test_that("getDiet() and getTrophicLevel() on a params object take the time as t
     # A simulation still takes time_range
     sim <- project(params, t_max = 2, t_save = 1, progress_bar = FALSE)
     expect_equal(dim(getDiet(sim, time_range = c(1, 2)))[1], 2)
+})
+
+test_that("getEncounterByPrey() and getTrophicLevelBySpecies() on a params object take the time as t", {
+    data(caribbean_3_model, rubble_scale)
+    params <- setDegradation(caribbean_3_model, deg_scale = rubble_scale,
+                             bleach_time = 1, degrade = TRUE)
+    # Both would silently return t = 0: mizer's getTrophicLevelBySpecies()
+    # doesn't pass `...` on to getTrophicLevel()
+    expect_error(getEncounterByPrey(params, time_range = 3),
+                 "getEncounterByPrey\\(\\) takes a single time as `t`")
+    expect_error(getTrophicLevelBySpecies(params, time_range = 3),
+                 "getTrophicLevelBySpecies\\(\\) takes a single time as `t`")
+    # t still reaches mizer's method: by t = 3 the refuge has changed
+    expect_false(isTRUE(all.equal(getTrophicLevelBySpecies(params, t = 3),
+                                  getTrophicLevelBySpecies(params))))
+    mizer_tl_by_sp <- utils::getS3method("getTrophicLevelBySpecies",
+                                         "MizerParams")
+    expect_equal(getTrophicLevelBySpecies(params, t = 3),
+                 mizer_tl_by_sp(params, t = 3))
 })
 
 test_that("getEncounterByPrey() asks for a single time", {

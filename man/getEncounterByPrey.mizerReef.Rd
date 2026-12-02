@@ -26,7 +26,9 @@ initial resource abundance.}
 as algae and detritus. Defaults to the initial values.}
 
 \item{t}{The time (a single year) at which the refuge is calculated. It
-matters when refuge degradation is switched on (see \code{\link[=setDegradation]{setDegradation()}}).}
+matters when refuge degradation is switched on (see \code{\link[=setDegradation]{setDegradation()}}).
+Give the time as \code{t}: a \code{time_range} argument is an error, as in
+\code{\link[=getDiet.mizerReef]{getDiet.mizerReef()}}, rather than being ignored.}
 
 \item{...}{Passed on to \code{\link[mizer:getEncounterByPrey]{mizer::getEncounterByPrey()}}.}
 }

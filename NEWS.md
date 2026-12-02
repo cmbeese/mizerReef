@@ -11,13 +11,15 @@
   the new `getEncounterByPrey.mizerReef()`, which makes the same change as
   the model's encounter rate: predators blocked by refuge only encounter
   prey outside refuge.
-- For a params object, `getDiet()` and `getTrophicLevel()` take the time as
+- For a params object, `getDiet()`, `getTrophicLevel()`,
+  `getTrophicLevelBySpecies()` and `getEncounterByPrey()` take the time as
   `t`. Given `time_range` instead, they stop with an error, as `getDiet()`
   did before. mizer's own methods would silently ignore it and return the
   result at `t = 0`, which is wrong when degradation is switched on. The
-  new `getDiet.mizerReef()` and `getTrophicLevel.mizerReef()` methods only
-  check this and then call mizer's methods. `time_range` still selects the
-  saved times of a simulation.
+  new `getDiet.mizerReef()`, `getTrophicLevel.mizerReef()` and
+  `getTrophicLevelBySpecies.mizerReef()` methods only check this and then
+  call mizer's methods. `time_range` still selects the saved times of a
+  simulation.
 - With mizer master, `getDiet()`, `plotDiet()` and `getTrophicLevel()` stop
   with "missing value where TRUE/FALSE needed" if any abundance is NaN, as
   in a simulation that has blown up. This affects every mizer model, and

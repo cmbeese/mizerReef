@@ -3,6 +3,7 @@
 \name{getDiet.mizerReef}
 \alias{getDiet.mizerReef}
 \alias{getTrophicLevel.mizerReef}
+\alias{getTrophicLevelBySpecies.mizerReef}
 \title{Diet and trophic level of a mizerReef model at one time}
 \usage{
 \method{getDiet}{mizerReef}(object, proportion = TRUE, ...)
@@ -17,22 +18,41 @@
   t = 0,
   ...
 )
+
+\method{getTrophicLevelBySpecies}{mizerReef}(
+  params,
+  n = initialN(params),
+  n_pp = initialNResource(params),
+  n_other = initialNOther(params),
+  w_R = 1e-10,
+  beta_R = 1000,
+  t = 0,
+  ...
+)
 }
 \arguments{
 \item{object, params}{A \code{mizerReef} params object.}
 
 \item{proportion, n, n_pp, n_other, w_R, beta_R, t, ...}{Passed on to mizer's
-method. See \code{\link[mizer:getDiet]{mizer::getDiet()}} and \code{\link[mizer:getTrophicLevel]{mizer::getTrophicLevel()}}.}
+method. See \code{\link[mizer:getDiet]{mizer::getDiet()}}, \code{\link[mizer:getTrophicLevel]{mizer::getTrophicLevel()}} and
+\code{\link[mizer:getTrophicLevelBySpecies]{mizer::getTrophicLevelBySpecies()}}.}
 }
 \value{
-As returned by \code{\link[mizer:getDiet]{mizer::getDiet()}} or \code{\link[mizer:getTrophicLevel]{mizer::getTrophicLevel()}}.
+As returned by mizer's method.
 }
 \description{
-mizer's \code{\link[mizer:getDiet]{getDiet()}} and \code{\link[mizer:getTrophicLevel]{getTrophicLevel()}} include the predation refuge
-on mizerReef models through \code{\link[=getEncounterByPrey.mizerReef]{getEncounterByPrey.mizerReef()}}. These
-methods only check the time argument and then call mizer's methods.
+mizer's \code{\link[mizer:getDiet]{getDiet()}}, \code{\link[mizer:getTrophicLevel]{getTrophicLevel()}} and \code{\link[mizer:getTrophicLevelBySpecies]{getTrophicLevelBySpecies()}}
+include the predation refuge on mizerReef models through
+\code{\link[=getEncounterByPrey.mizerReef]{getEncounterByPrey.mizerReef()}}. These methods only check the time
+argument and then call mizer's methods.
 }
 \details{
+The trophic level is not yet right on reef models, in two ways. mizer
+gives algae and detritus trophic level 0, so herbivores and large
+invertebrates come out near 1 instead of 2. And for predators blocked by
+refuge, it averages each prey species' trophic level over all its sizes,
+including those hidden in refuge.
+
 For a params object, give the time as \code{t}, a single year. It matters when
 refuge degradation is switched on (see \code{\link[=setDegradation]{setDegradation()}}). mizer's methods
 would take a \code{time_range} argument into \code{...} and silently return the

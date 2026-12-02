@@ -116,3 +116,25 @@ test_that("reefEncounter() and reefPredMort() default to t = 0, as mizer's rate 
                  reefPredMort(params, n, n_pp, n_other, t = 0,
                               pred_rate = pred_rate))
 })
+
+test_that("reefEncounter() recycles a scalar from a component, as mizer does", {
+    data(caribbean_3_model)
+    # A dormant component whose encounter function returns a single 0
+    assign("test_scalar_encounter", function(params, n, n_pp, n_other, t,
+                                             component, ...) {
+        0
+    }, envir = .GlobalEnv)
+    withr::defer(rm("test_scalar_encounter", envir = .GlobalEnv))
+    params <- setComponent(caribbean_3_model, "dormant", initial_value = 1,
+                           dynamics_fun = "constant_dynamics",
+                           encounter_fun = "test_scalar_encounter")
+    expect_true(any(blocked_predators(params)))
+    n <- params@initial_n
+    n_pp <- params@initial_n_pp
+    n_other <- params@initial_n_other
+    expect_equal(reefEncounter(params, n, n_pp, n_other),
+                 reefEncounter(caribbean_3_model, n, n_pp,
+                               caribbean_3_model@initial_n_other))
+    expect_equal(reefEncounter(params, n, n_pp, n_other), getEncounter(params),
+                 ignore_attr = TRUE, tolerance = 1e-12)
+})

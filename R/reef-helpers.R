@@ -68,23 +68,6 @@ blocked_predators <- function(params) {
     blocked
 }
 
-# Whether a call leaves an argument blank by position, as in f(x, , y).
-# match.call() drops blank arguments, so look at the call itself.
-has_blank_argument <- function(call) {
-    args <- as.list(call)[-1]
-    if (length(args) == 0) {
-        return(FALSE)
-    }
-    arg_names <- names(args)
-    if (is.null(arg_names)) {
-        arg_names <- rep("", length(args))
-    }
-    blank <- vapply(seq_along(args), function(i) {
-        identical(args[[i]], quote(expr = ))
-    }, logical(1))
-    any(blank & arg_names == "")
-}
-
 #' Check whether two objects are different
 #'
 #' Check whether two objects are numerically different, ignoring all attributes.
