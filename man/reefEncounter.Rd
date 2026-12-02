@@ -32,8 +32,9 @@ the encounter rates.
 \description{
 Calculates the rate \eqn{E_i(w)} at which a predator from group \eqn{i} and
 weight \eqn{w} encounters food (grams/year). You would not usually call this
-function directly but instead use \code{\link[mizer:getEncounter]{getEncounter()}}, which then calls this
-function.
+function directly but instead use \code{\link[mizer:getEncounter]{getEncounter()}}, which gives the same
+result: the model computes it with mizer's encounter rate and mizerReef's
+refuge method, not with this function. \code{\link[=reefRates]{reefRates()}} uses this function.
 }
 \section{Predation encounter}{
 

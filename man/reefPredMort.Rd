@@ -40,8 +40,10 @@ of 1/year) on each prey species by prey size:
 \deqn{\mu_{p.i}(w_p) = \sum_j {\tt pred\_rate}_j(w_p)\, V_{ji}(w_p)\, \theta_{ji}.}{
   \mu_{p.i}(w_p) = \sum_j pred_rate_j(w_p) V_{ji}(w_p) \theta_{ji}.}
 
-You would not usually call this function directly but instead
-use \code{\link[mizer:getPredMort]{getPredMort()}}, which then calls this function.
+You would not usually call this function directly but instead use
+\code{\link[mizer:getPredMort]{getPredMort()}}, which gives the same result: the model computes it with
+mizer's predation mortality and mizerReef's refuge method, not with this
+function. \code{\link[=reefRates]{reefRates()}} uses this function.
 }
 \seealso{
 Other mizer rate functions:

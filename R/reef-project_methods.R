@@ -506,8 +506,9 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #'
 #' Calculates the rate \eqn{E_i(w)} at which a predator from group \eqn{i} and
 #' weight \eqn{w} encounters food (grams/year). You would not usually call this
-#' function directly but instead use [getEncounter()], which then calls this
-#' function.
+#' function directly but instead use [getEncounter()], which gives the same
+#' result: the model computes it with mizer's encounter rate and mizerReef's
+#' refuge method, not with this function. [reefRates()] uses this function.
 #'
 #' @section Predation encounter:
 #'
@@ -752,8 +753,10 @@ reefFeedingLevel <- function(params, n, n_pp, n_other, t, encounter, ...) {
 #' \deqn{\mu_{p.i}(w_p) = \sum_j {\tt pred\_rate}_j(w_p)\, V_{ji}(w_p)\, \theta_{ji}.}{
 #'   \mu_{p.i}(w_p) = \sum_j pred_rate_j(w_p) V_{ji}(w_p) \theta_{ji}.}
 #'
-#' You would not usually call this function directly but instead
-#' use [getPredMort()], which then calls this function.
+#' You would not usually call this function directly but instead use
+#' [getPredMort()], which gives the same result: the model computes it with
+#' mizer's predation mortality and mizerReef's refuge method, not with this
+#' function. [reefRates()] uses this function.
 #'
 #' @inheritParams reefRates
 #' @param vulnerable Array (species x size) with the proportion of individuals
