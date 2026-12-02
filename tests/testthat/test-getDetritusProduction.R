@@ -57,3 +57,28 @@ test_that("getDetritusProduction returns named feces/decomp/external entries", {
     params <- caribbean_3_model
     expect_named(getDetritusProduction(params), c("feces", "decomp", "external"))
 })
+
+test_that("getDetritusProduction's decomp counts only the deaths the model has", {
+    # The senescence deaths sent to detritus must be the model's own:
+    # total mortality minus predation, fishing and external mortality. With
+    # include_sen_mort = FALSE there are none, but getSenMort() still gives
+    # the senescence formula, which used to be counted anyway.
+    data(caribbean_3_model)
+    for (sen_on in c(TRUE, FALSE)) {
+        params <- caribbean_3_model
+        params@other_params$include_sen_mort <- sen_on
+        n <- params@initial_n
+        biomass_rate <- function(mort) sum((mort * n) %*% (params@w * params@dw))
+        sen_mort <- getMort(params) - getPredMort(params) - getFMort(params) -
+            params@mu_b
+        expected <- params@other_params$detritus$ext_decomp *
+            biomass_rate(params@mu_b) +
+            params@other_params$detritus$sen_decomp * biomass_rate(sen_mort)
+        expect_equal(unname(getDetritusProduction(params)["decomp"]), expected,
+                     tolerance = 1e-10, info = paste("include_sen_mort =", sen_on))
+    }
+    # With senescence off, only external mortality decomposes
+    expect_equal(unname(getDetritusProduction(params)["decomp"]),
+                 params@other_params$detritus$ext_decomp *
+                     biomass_rate(params@mu_b))
+})

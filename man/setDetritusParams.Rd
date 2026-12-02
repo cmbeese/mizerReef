@@ -119,7 +119,9 @@ term uses the same feeding-level-adjusted consumption rate as
 
 \eqn{p_{D.d}} comes from the biomass of fish that die, combining two
 mortality sources that each decompose to detritus at their own rate:
-senescence mortality (see \code{\link[=getSenMort]{getSenMort()}}) and external mortality, i.e.
+senescence mortality (see \code{\link[=getSenMort]{getSenMort()}}; counted only when the model
+has it, \code{include_sen_mort = TRUE} in \code{\link[=newReefParams]{newReefParams()}}) and external
+mortality, i.e.
 local deaths that lead directly to detritus as well as deaths due to
 predation by species that are not explicitly modelled, for example
 transient predators, mammals, or sea birds. Only a proportion of each
