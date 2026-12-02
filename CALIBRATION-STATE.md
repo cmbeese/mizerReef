@@ -5,7 +5,7 @@ short, and delete it before `calibrate-caribbean-3` merges into `main`. Standing
 rules and decisions are in `CLAUDE.md`, and the to-do list is issue #12. The
 full history is in `ignore/calibration-log-archive.md` (local, gitignored).
 
-Updated 2026-12-02, at the end of the second session.
+Updated 2026-12-03, after #14 merged. Next: reviews of #15 and #16.
 
 ## What the model must do
 
@@ -66,21 +66,30 @@ Updated 2026-12-02, at the end of the second session.
 
 ## Pending merges (the old blocker)
 
-The diet bug under mizer master is fixed in three PRs off `main`, open for
-the user's review (2026-12-02):
+The diet bug under mizer master is fixed in three PRs off `main`:
 
 - **#14**, mizer master compatibility: `getEncounterByPrey.mizerReef()`,
   no `getDiet()` methods, `convolve_pred_kernel()`, mizer >= 3.4.0.9003, and
-  the bundled models restamped for it;
-- **#15**: no senescence deaths in detritus when senescence is off;
-- **#16**: `ext_decomp` default back to 0.8.
+  the bundled models restamped for it. **Merged 2026-12-03 as 00ab700**,
+  after six `/code-review` rounds (385 tests, 0 failures, 1 skip);
+- **#15**: no senescence deaths in detritus when senescence is off. Open,
+  not yet reviewed;
+- **#16**: `ext_decomp` default back to 0.8. Open, not yet reviewed.
 
-All three touch `NEWS.md`, so after the first merges, the others need
-`main` merged in (new commits, no force-push).
+PRs #15 and #16 are one commit each, based on the `main` from before #14. Each
+conflicts with today's `main` only in `NEWS.md`, and with each other only
+in `NEWS.md` (checked with `git merge-tree`, 2026-12-03). Merge `main` into
+each before its review (new commit, no force-push), and again into the
+second after the first one merges.
 
 **Rehearsal** (local branch `tmp/merge-rehearsal`, not pushed): this branch
 with all three merged in passes the full suite (404 tests, 0 failures), and
-the diet target reads **33.0 / 16.9 / 50.1**. Merging `main` into this
+the diet target reads **33.0 / 16.9 / 50.1**. The rehearsal used #14 as it
+was before review rounds 2–6. Those rounds changed argument handling, a
+helper and the legacy `reefEncounter()`, not the diet calculation, so the
+target should read the same (not re-run; the target test will tell). Test
+counts will differ. A trial merge on
+2026-12-03 gave the same conflicting files as below. Merging `main` into this
 branch will hit these conflicts; resolve them as in the rehearsal:
 
 1. `data/caribbean_3_model.rda`: keep this branch's model
@@ -103,12 +112,15 @@ branch will hit these conflicts; resolve them as in the rehearsal:
 
 ## Next
 
-1. The user reviews and merges #14, #15 and #16.
-2. Merge `main` into this branch (recipe above), run the full suite, and
-   check that the 33/17/50 target test passes.
-3. Only when the user says: rerun with plankton up to 1 g (thesis value;
-   tokens `pp1`, `pp1+ws01`, `pp1+ws11`) and an arm with predator beta 30.
-   Use 10 g inverts and the new algae capacity. Judge each run on:
+1. `/code-review` #15, then #16. Merge `main` in first (above). The user
+   decides when to merge; fix findings with new commits.
+2. After #16 merges, update the Key Model Changes doc for Alice
+   (`ext_decomp` is 0.8 again).
+3. Once both are merged, merge `main` into this branch (recipe above), run
+   the full suite, and check that the 33/17/50 target test passes.
+4. Back to calibrating the model objects. Only when the user says: rerun
+   with plankton up to 1 g (thesis value; tokens `pp1`, `pp1+ws01`,
+   `pp1+ws11`) and an arm with predator beta 30. Use 10 g inverts and the new algae capacity. Judge each run on:
    - predator size shares;
    - small predators (about 10/m²);
    - contested holes;
