@@ -66,3 +66,36 @@ test_that("reefEncounter works with the zero-padded kernels of defaults edition 
     result <- reefEncounter(params, n, n_pp, n_other, t = 0)
     expect_equal(result, getEncounter(params), ignore_attr = TRUE)
 })
+
+test_that("reefEncounter() equals getEncounter() with components that use n and t, and an external encounter", {
+    data(caribbean_3_model)
+    # A component whose encounter depends on the fish abundances and on time.
+    # For blocked predators the model evaluates it with the prey outside
+    # refuge, and mizer always passes it `t`.
+    assign("test_nt_encounter", function(params, n, n_pp, n_other, t,
+                                         component, ...) {
+        matrix(1e-3 * (1 + t) * colSums(n * params@w), nrow = nrow(n),
+               ncol = ncol(n), byrow = TRUE)
+    }, envir = .GlobalEnv)
+    assign("test_nt_dynamics", function(params, n_other, component, ...) {
+        n_other[[component]]
+    }, envir = .GlobalEnv)
+    withr::defer(rm("test_nt_encounter", "test_nt_dynamics",
+                    envir = .GlobalEnv))
+    params <- setComponent(caribbean_3_model, "fish_and_time",
+                           initial_value = 1,
+                           dynamics_fun = "test_nt_dynamics",
+                           encounter_fun = "test_nt_encounter")
+    ext_encounter(params) <- params@search_vol * 1e-4
+    expect_true(any(params@ext_encounter > 0))
+    expect_true(any(blocked_predators(params)))
+    n <- params@initial_n
+    n_pp <- params@initial_n_pp
+    n_other <- params@initial_n_other
+
+    for (t in c(0, 2)) {
+        result <- reefEncounter(params, n, n_pp, n_other, t = t)
+        expect_equal(result, getEncounter(params, t = t), ignore_attr = TRUE,
+                     tolerance = 1e-12, info = paste("t =", t))
+    }
+})

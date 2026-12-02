@@ -57,7 +57,7 @@ whose encounter depends on the fish abundances, as in the model.
 params <- caribbean_3_model
 by_prey <- getEncounterByPrey(params)
 # Summed over food sources, this is the model's encounter rate
-all.equal(rowSums(by_prey, dims = 2), getEncounter(params),
+all.equal(rowSums(by_prey, dims = 2), unclass(getEncounter(params)),
           check.attributes = FALSE)
 # getDiet() uses it, so the diet includes the refuge
 diet <- getDiet(params)

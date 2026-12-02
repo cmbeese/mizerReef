@@ -27,6 +27,28 @@ removeSpecies.mizerReef <- function(params, species, ...) {
     p
 }
 
+# Which predators refuge blocks: a logical vector with one value per species.
+# Every refuge calculation uses this (projectEncounter.mizerReef(),
+# projectPredMort.mizerReef(), getEncounterByPrey.mizerReef(),
+# reefEncounter() and reefPredMort()), so they all agree on it. Without the
+# column no predator is blocked. A missing value is an error: `NA == TRUE`
+# stops the projection, while `NA %in% TRUE` would quietly treat the
+# predator as not blocked, and there is no safe default.
+blocked_predators <- function(params) {
+    sp <- params@species_params
+    if (!("blocked_pred" %in% names(sp))) {
+        return(rep(FALSE, nrow(sp)))
+    }
+    blocked <- as.logical(sp$blocked_pred)
+    if (anyNA(blocked)) {
+        stop("`blocked_pred` in the species parameters must be TRUE or ",
+             "FALSE for every species. It is missing for: ",
+             paste(sp$species[is.na(blocked)], collapse = ", "), ".",
+             call. = FALSE)
+    }
+    blocked
+}
+
 #' Check whether two objects are different
 #'
 #' Check whether two objects are numerically different, ignoring all attributes.

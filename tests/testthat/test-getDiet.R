@@ -301,20 +301,68 @@ test_that("getEncounterByPrey() keeps t when an extension above passes it on", {
     expect_equal(getEncounterByPrey(named, initialN(params), t = 1), at_t1)
 })
 
+test_that("getEncounterByPrey() upgrades an object saved with an older mizerReef", {
+    data(caribbean_3_model)
+    params <- caribbean_3_model
+    # The refuge data in its old place, and an older version stamp, so that
+    # validParams() runs upgrade.mizerReef()
+    old <- params
+    old$refuge_params <- old@other_params$refuge_params
+    old@other_params$refuge_params <- NULL
+    old@extensions$mizerReef[["version"]] <- "2.0.0"
+    expect_equal(getEncounterByPrey(old), getEncounterByPrey(params))
+})
+
+test_that("every refuge calculation stops on a missing blocked_pred", {
+    data(caribbean_3_model)
+    params <- caribbean_3_model
+    s <- initial_state(params)
+    pred_rate <- getPredRate(params)
+    params@species_params$blocked_pred[1] <- NA
+    msg <- "must be TRUE or FALSE for every species"
+    # The diet and the model's own rates agree: none of them guesses
+    expect_error(getEncounterByPrey(params), msg)
+    expect_error(getDiet(params), msg)
+    expect_error(getEncounter(params), msg)
+    expect_error(projectPredMort(params, s$n, s$n_pp, s$n_other, t = 0,
+                                 pred_rate = pred_rate), msg)
+    expect_error(reefEncounter(params, s$n, s$n_pp, s$n_other, t = 0), msg)
+    expect_error(reefPredMort(params, s$n, s$n_pp, s$n_other, t = 0,
+                              pred_rate = pred_rate), msg)
+
+    # Without the column, no predator is blocked
+    params@species_params$blocked_pred <- NULL
+    expect_identical(blocked_predators(params),
+                     rep(FALSE, nrow(params@species_params)))
+    expect_equal(getEncounterByPrey(params), mizer_by_prey(params))
+})
+
 test_that("getEncounterByPrey() asks for a single time", {
     data(caribbean_3_model)
     expect_error(getEncounterByPrey(caribbean_3_model, t = c(0, 5)),
                  "not a number")
 })
 
-test_that("getEncounterByPrey() works with NaN abundances, as mizer's method does", {
-    # mizer's getDiet() itself stops on NaN abundances, for any model
+test_that("getEncounterByPrey() and getDiet() work with NaN abundances, as mizer's methods do", {
+    # Only a model that has already gone wrong has NaN abundances, but its
+    # diet should still be there to look at
     data(caribbean_3_model)
     params <- caribbean_3_model
     n <- initialN(params)
     n["herbivores", 50:60] <- NaN
     expect_no_error(mizer_by_prey(params, n = n))
     expect_no_error(getEncounterByPrey(params, n = n))
+
+    # mizer 3.4.0's getDiet() returned a diet here, but since mizer#644 it
+    # stops on any NaN abundance, for any model, in matched_encounter_by_prey().
+    # Skip until mizer handles NaN again; the test then runs by itself.
+    diet <- tryCatch(getDiet(params, n = n), error = identity)
+    if (inherits(diet, "error") &&
+        grepl("missing value where TRUE/FALSE needed", conditionMessage(diet))) {
+        skip("mizer's getDiet() stops on NaN abundances (since mizer#644)")
+    }
+    expect_identical(dim(diet), dim(getDiet(params)))
+    expect_no_error(getDiet(params, proportion = FALSE, n = n))
 })
 
 test_that("getDiet() proportions sum to 1 wherever fish eat", {

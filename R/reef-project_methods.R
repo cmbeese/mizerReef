@@ -36,7 +36,7 @@
 #' @method projectEncounter mizerReef
 #' @export
 projectEncounter.mizerReef <- function(params, n, n_pp, n_other, t = 0, ...) {
-    blocked_pred <- params@species_params$blocked_pred == TRUE
+    blocked_pred <- blocked_predators(params)
     if (!any(blocked_pred)) {
         return(NextMethod())
     }
@@ -72,7 +72,7 @@ projectFeedingLevel.mizerReef <- function(params, n, n_pp, n_other, t = 0,
 #' @export
 projectPredMort.mizerReef <- function(params, n, n_pp, n_other, t = 0,
                                       pred_rate, ...) {
-    blocked_pred <- params@species_params$blocked_pred == TRUE
+    blocked_pred <- blocked_predators(params)
     if (!any(blocked_pred)) {
         return(NextMethod())
     }
@@ -556,6 +556,11 @@ reefVulnerable <- function(params, n, n_pp, n_other, t, new_rd = NULL, ...) {
 #' If your model contains additional components that you added with
 #' [setComponent()] and for which you specified an `encounter_fun` function then
 #' the encounters of these components will be included in the returned value.
+#' As in the model, predators blocked by refuge (`blocked_pred = TRUE`) get
+#' these encounters evaluated with the prey outside refuge, which matters for
+#' components whose encounter depends on the fish abundances. The external
+#' encounter rate (see [mizer::ext_encounter()]) is added too, so the result
+#' equals [getEncounter()].
 #'
 #' @inheritParams reefRates
 #' @param vulnerable A two dimensional array (prey species x prey size) with
@@ -590,8 +595,9 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
     enc <- matrix(0, no_sp, no_w)
 
     # Find indices of predator species impacted by refuge
-    blocked_pred <- which(params@species_params$blocked_pred == TRUE)
-    good_pred <- which(params@species_params$blocked_pred == FALSE)
+    blocked <- blocked_predators(params)
+    blocked_pred <- which(blocked)
+    good_pred <- which(!blocked)
 
     # Calculate n_vulnerable, number at each size vulnerable to being
     # encountered
@@ -689,20 +695,26 @@ reefEncounter <- function(params, n, n_pp, n_other, t,
         encounter <- enc
     }
 
-    # Add contributions from other components
+    # Add contributions from other components, with the same arguments mizer
+    # gives them, `t` included. As in the model (projectEncounter.mizerReef()),
+    # blocked predators get each one evaluated with the prey outside refuge.
+    # That matters for components whose encounter depends on `n`.
     for (i in seq_along(params@other_encounter)) {
-        encounter <- encounter +
-            do.call(
-                params@other_encounter[[i]],
-                list(
-                    params = params,
-                    n = n, n_pp = n_pp, n_other = n_other,
-                    component = names(params@other_encounter)[[i]], ...
-                )
-            )
+        args <- list(
+            params = params, n_pp = n_pp, n_other = n_other, t = t,
+            component = names(params@other_encounter)[[i]], ...
+        )
+        other <- do.call(params@other_encounter[[i]], c(list(n = n), args))
+        if (length(blocked_pred) > 0) {
+            other_vul <- do.call(params@other_encounter[[i]],
+                                 c(list(n = n_vul), args))
+            other[blocked_pred, ] <- other_vul[blocked_pred, ]
+        }
+        encounter <- encounter + other
     }
 
-    return(encounter)
+    # mizer's encounter rate includes the external encounter too
+    return(encounter + params@ext_encounter)
 }
 
 #' Reef feeding level
@@ -775,8 +787,9 @@ reefPredMort <- function(params, n, n_pp, n_other, t, pred_rate,
     int <- params@interaction
 
     # Find indices of predator species whose foraging is hindered by refuge
-    blocked_pred <- which(params@species_params$blocked_pred == TRUE)
-    good_pred <- which(params@species_params$blocked_pred == FALSE)
+    blocked <- blocked_predators(params)
+    blocked_pred <- which(blocked)
+    good_pred <- which(!blocked)
 
     # Create list of vulnerabilities for each predator
     vul <- vector("list", no_sp)

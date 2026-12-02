@@ -84,6 +84,11 @@ species. These values should not be used, as they are meaningless.
 If your model contains additional components that you added with
 \code{\link[mizer:setComponent]{setComponent()}} and for which you specified an \code{encounter_fun} function then
 the encounters of these components will be included in the returned value.
+As in the model, predators blocked by refuge (\code{blocked_pred = TRUE}) get
+these encounters evaluated with the prey outside refuge, which matters for
+components whose encounter depends on the fish abundances. The external
+encounter rate (see \code{\link[mizer:ext_encounter]{mizer::ext_encounter()}}) is added too, so the result
+equals \code{\link[mizer:getEncounter]{getEncounter()}}.
 }
 
 \seealso{

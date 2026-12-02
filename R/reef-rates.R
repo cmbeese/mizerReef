@@ -335,7 +335,7 @@ getEGrowthTime <- function(object, n, n_pp, n_other,
 #' params <- caribbean_3_model
 #' by_prey <- getEncounterByPrey(params)
 #' # Summed over food sources, this is the model's encounter rate
-#' all.equal(rowSums(by_prey, dims = 2), getEncounter(params),
+#' all.equal(rowSums(by_prey, dims = 2), unclass(getEncounter(params)),
 #'           check.attributes = FALSE)
 #' # getDiet() uses it, so the diet includes the refuge
 #' diet <- getDiet(params)
@@ -347,7 +347,11 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
     # Checked before `n` is changed below
     n_given <- !missing(n)
     assert_that(is.number(t))
-    blocked_pred <- params@species_params$blocked_pred %in% TRUE
+    # Upgrade an object saved with an older mizerReef before reading its
+    # refuge data. mizer's getDiet() has done this already, but users can
+    # call this generic directly. NextMethod() passes on the upgraded object.
+    params <- validParams(params)
+    blocked_pred <- blocked_predators(params)
     if (!any(blocked_pred)) {
         return(NextMethod())
     }
