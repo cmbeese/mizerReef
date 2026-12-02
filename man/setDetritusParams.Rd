@@ -26,7 +26,7 @@ per year. Default is 1.}
 that becomes detritus. Default is 0.8.}
 
 \item{ext_decomp}{Numeric. Proportion of decomposing mass from external mortality
-that becomes detritus. Default is 0.2.}
+that becomes detritus. Default is 0.8.}
 
 \item{external}{Numeric. Rate at which detritus biomass sinks from the pelagic
 zone (grams per year). Default is 1.}
@@ -80,7 +80,8 @@ multi-resource interaction via the UR_interaction argument.
 
  The proportions of decomposing mass from senescence (`sen_decomp`) and
  external mortality (`ext_decomp`) that become detritus are set here,
- with typical defaults of 0.8 and 0.2, respectively. The rate at which
+ both with a default of 0.8, the share of dead fish that Rogers et al.
+ (2018) send to detritus. The rate at which
  detritus sinks from the pelagic zone (`d_external_initial`) is also set,
  controlling detritus input from external sources. These values may be
  reset by [reefSteady()] to ensure steady state abundances match observed
@@ -125,7 +126,7 @@ predation by species that are not explicitly modelled, for example
 transient predators, mammals, or sea birds. Only a proportion of each
 source's dead biomass decomposes to detritus, set independently by
 \code{sen_decomp} (senescence, default 0.8) and \code{ext_decomp} (external
-mortality, default 0.2; see \code{\link[=setDetritusParams]{setDetritusParams()}}). The detritus
+mortality, default 0.8; see \code{\link[=setDetritusParams]{setDetritusParams()}}). The detritus
 production from decomposing dead organisms is given by:
 
 \deqn{p_{D.d} = \mathtt{sen\_decomp}\,

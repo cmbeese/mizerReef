@@ -38,6 +38,16 @@
 
 ## Bug fixes
 
+- The default `ext_decomp` of `setDetritusParams()` and `newReefParams()` is
+  0.8 again, as in mizerReef 1.x: 80% of the fish that die of external
+  mortality decompose to detritus, as do 80% of those that die of
+  senescence (`sen_decomp`). This is the share Rogers et al. (2018) use for
+  all dead fish. mizerReef 2.0 changed the default to 0.2 to match a help
+  page that said "typically 0.2", which was a slip in the documentation.
+  Models that store their own value keep it: `caribbean_10_model` has 0.8,
+  and `caribbean_3_model` has 0.2 until it is recalibrated. But
+  `setDetritusParams()` resets any argument you leave out to its default,
+  so calling it without `ext_decomp` now gives 0.8.
 - `getDiet()` and `plotDiet()` now account for predation refuge. mizerReef
   had no `getDiet()` method, so mizer's own computed the diet of predators
   blocked by refuge (`blocked_pred = TRUE`) from the whole prey population.

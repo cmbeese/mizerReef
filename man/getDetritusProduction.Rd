@@ -64,7 +64,7 @@ predation by species that are not explicitly modelled, for example
 transient predators, mammals, or sea birds. Only a proportion of each
 source's dead biomass decomposes to detritus, set independently by
 \code{sen_decomp} (senescence, default 0.8) and \code{ext_decomp} (external
-mortality, default 0.2; see \code{\link[=setDetritusParams]{setDetritusParams()}}). The detritus
+mortality, default 0.8; see \code{\link[=setDetritusParams]{setDetritusParams()}}). The detritus
 production from decomposing dead organisms is given by:
 
 \deqn{p_{D.d} = \mathtt{sen\_decomp}\,
