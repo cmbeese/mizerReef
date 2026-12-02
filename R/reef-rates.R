@@ -301,8 +301,8 @@ getEGrowthTime <- function(object, n, n_pp, n_other,
 #' the encounter rate is split between food sources the way mizerReef
 #' computes it when it projects the model. Predators blocked by refuge
 #' (`blocked_pred = TRUE`) only encounter the prey that are not hidden in
-#' refuge, `getVulnerable() * n`, as in [reefEncounter()]. Summed over food
-#' sources, the result equals [getEncounter()].
+#' refuge, `getVulnerable() * n`, as in the model's encounter rate. Summed
+#' over food sources, the result equals [getEncounter()].
 #'
 #' You would not usually call this function yourself. mizer's
 #' [getDiet()], [plotDiet()] and [getTrophicLevel()] use it to work out how
@@ -344,6 +344,8 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
                                          n_pp = initialNResource(params),
                                          n_other = initialNOther(params),
                                          t = 0, ...) {
+    # Checked before `n` is changed below
+    n_given <- !missing(n)
     assert_that(is.number(t))
     blocked_pred <- params@species_params$blocked_pred %in% TRUE
     if (!any(blocked_pred)) {
@@ -356,17 +358,21 @@ getEncounterByPrey.mizerReef <- function(params, n = initialN(params),
 
     # The same refuge change as projectEncounter.mizerReef(): blocked
     # predators take every food source from the prey outside refuge.
-    # Unlike the project*() methods, this generic is also called by users,
-    # often without `n` or positionally. A bare NextMethod() only forwards
-    # arguments the caller gave, so the reduced `n` would be lost if the
-    # caller left `n` out. So name the arguments: this replaces those the
-    # caller named and adds those left out. Copies of positional arguments
-    # are still passed on, but bind only to arguments the next method has
-    # before `...`; mizer's method has none, and passes `...` only to the
-    # encounter functions of components, which take `...`.
-    by_prey <- NextMethod(n = n, n_pp = n_pp, n_other = n_other, t = t)
-    n <- vulnerable * n
-    by_prey_vul <- NextMethod(n = n, n_pp = n_pp, n_other = n_other, t = t)
+    # A bare NextMethod() passes on the arguments the caller gave, with
+    # their current values here, and the next method fills in the others
+    # with the same defaults as this one. But users call this generic, unlike
+    # the project*() ones, and may leave `n` out. A bare call would then not
+    # pass the reduced `n` at all, so name it, and only it: no positional
+    # argument can clash with it, as one would have filled `n`. Naming an
+    # argument the caller did give would leave a copy of it in the next
+    # method's `...` (see the note at the top of reef-project_methods.R).
+    by_prey <- NextMethod()
+    if (n_given) {
+        n <- vulnerable * n
+        by_prey_vul <- NextMethod()
+    } else {
+        by_prey_vul <- NextMethod(n = vulnerable * n)
+    }
     by_prey[blocked_pred, , ] <- by_prey_vul[blocked_pred, , , drop = FALSE]
     by_prey
 }

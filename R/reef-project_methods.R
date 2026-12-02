@@ -19,11 +19,18 @@
 # the standard result and the correction pick up any lower extension's
 # contribution, and full composability is preserved.
 #
-# NB: the reassign-then-bare-NextMethod() pattern is essential. An earlier
-# version instead passed a named override, e.g. NextMethod(n = vulnerable * n);
-# this silently corrupts the matching of the *other* arguments once a generic
-# has more than two formals (confirmed by testing dim(n_pp) coming out wrong),
-# so NextMethod() must only ever be called bare.
+# NB: the reassign-then-bare-NextMethod() pattern is essential. NextMethod()
+# passes on the arguments the caller gave, untagged if they were given by
+# position, and a named override such as NextMethod(n = vulnerable * n) does
+# not replace a positional `n`: it adds a second one, so the original binds
+# to the next free argument (confirmed by testing dim(n_pp) coming out wrong)
+# or ends up in `...`. mizer calls the project*() generics with every
+# argument, so the methods here only ever call NextMethod() bare.
+#
+# The one exception is an argument the caller left out, which a bare
+# NextMethod() doesn't pass on at all. getEncounterByPrey.mizerReef(), a
+# generic that users call directly, names `n` only in that case; no
+# positional argument can clash with it then.
 # ============================================================================
 
 #' @method projectEncounter mizerReef

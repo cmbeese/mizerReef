@@ -89,6 +89,33 @@ test_that("getEncounterByPrey() sums to the model's encounter rate", {
                  getEncounterByPrey(params))
 })
 
+test_that("getEncounterByPrey() passes components' encounter functions nothing extra", {
+    data(caribbean_3_model)
+    # An encounter function with an optional argument before `...` would
+    # pick up any stray positional argument passed on to it
+    assign("test_scale_encounter", function(params, n, n_pp, n_other, t,
+                                            component, scale = 1, ...) {
+        stopifnot(is.numeric(scale), length(scale) == 1)
+        matrix(scale * 1e-3, nrow = nrow(n), ncol = ncol(n))
+    }, envir = .GlobalEnv)
+    withr::defer(rm("test_scale_encounter", envir = .GlobalEnv))
+    params <- setComponent(caribbean_3_model, "scaled", initial_value = 1,
+                           dynamics_fun = "constant_dynamics",
+                           encounter_fun = "test_scale_encounter")
+    s <- initial_state(params)
+    expected <- getEncounter(params)
+    calls <- list(
+        positional_n = getEncounterByPrey(params, s$n),
+        positional_all = getEncounterByPrey(params, s$n, s$n_pp, s$n_other, 0),
+        mixed = getEncounterByPrey(params, s$n, n_other = s$n_other),
+        named_later = getEncounterByPrey(params, n_pp = s$n_pp, t = 0)
+    )
+    for (call in names(calls)) {
+        expect_each_equal(rowSums(calls[[call]], dims = 2), expected,
+                          info = call)
+    }
+})
+
 test_that("getDiet() and getTrophicLevel() split the encounter without rescaling", {
     data(caribbean_3_model)
     params <- caribbean_3_model
